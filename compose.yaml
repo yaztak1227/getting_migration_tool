@@ -1,0 +1,65 @@
+services:
+  migration-tool:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: getting-migration-tool:local
+    environment:
+      HOST: 0.0.0.0
+      PORT: "${CONTAINER_PORT:-6080}"
+    ports:
+      - "${BIND_IP:-127.0.0.1}:${HOST_PORT:-6080}:${CONTAINER_PORT:-6080}"
+    # Keep the image independently runnable while making application source
+    # edits visible immediately during Compose development. Mount only files
+    # served by the app; repository metadata and local configuration stay out
+    # of the container's static-file tree.
+    volumes:
+      - type: bind
+        source: ./index.html
+        target: /app/index.html
+        read_only: true
+      - type: bind
+        source: ./app.js
+        target: /app/app.js
+        read_only: true
+      - type: bind
+        source: ./heatmap.js
+        target: /app/heatmap.js
+        read_only: true
+      - type: bind
+        source: ./kingdom-blocks.js
+        target: /app/kingdom-blocks.js
+        read_only: true
+      - type: bind
+        source: ./styles.css
+        target: /app/styles.css
+        read_only: true
+      - type: bind
+        source: ./migration-proxy.cjs
+        target: /app/migration-proxy.cjs
+        read_only: true
+      - type: bind
+        source: ./server.js
+        target: /app/server.js
+        read_only: true
+      - type: bind
+        source: ./locales
+        target: /app/locales
+        read_only: true
+      - type: bind
+        source: ./assets
+        target: /app/assets
+        read_only: true
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const port = process.env.PORT || 6080; fetch('http://127.0.0.1:' + port + '/').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

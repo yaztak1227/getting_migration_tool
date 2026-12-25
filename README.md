@@ -9,6 +9,9 @@ This is a minimal-setup tool for searching and filtering Lords Mobile migration 
 このリポジトリは、ダウンロード後に `index.html` を直接開いて使い始められる構成を優先しています。  
 The repository is designed so you can start by opening `index.html` directly after downloading it.
 
+API プロキシを含むコンテナ運用には `docker compose up --build -d` を利用できます。Compose はアプリケーションのソースを read-only bind mount するため、フロントエンド変更はブラウザ再読み込みだけで反映されます。
+For containerized API proxy use, run `docker compose up --build -d`. Compose uses read-only application source bind mounts, so frontend edits appear after a browser reload.
+
 OCR 補助の設計では [ogwata/ndlocr-lite-web-ai](https://github.com/ogwata/ndlocr-lite-web-ai) を参考にしています。  
 The OCR helper design in this repository was developed with reference to [ogwata/ndlocr-lite-web-ai](https://github.com/ogwata/ndlocr-lite-web-ai).
 

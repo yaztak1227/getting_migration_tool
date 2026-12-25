@@ -4,11 +4,16 @@
   const CONFIG = {
     cookieName: "lm_migration_cache_v2",
     cacheStorageKey: "lm_migration_cache_store_v1",
+    powerInputStorageKey: "lm_search_power_input_v1",
     cookieMaxAgeSec: 60 * 60 * 24 * 7,
     cacheValidMs: 24 * 60 * 60 * 1000,
+    maxSnapshotSpanMs: 5 * 60 * 1000,
+    maxFetchPowers: 120,
+    maxChartPowers: 500,
     themeStorageKey: "lm_theme_v1",
     languageStorageKey: "lm_language_v1",
     savedKingdomListsStorageKey: "lm_saved_kingdom_lists_v1",
+    kingdomHistoryStorageKey: "lm_kingdom_input_history_v1",
     defaultPageSize: 50,
     pageSizeOptions: [30, 50, 100],
     themes: [
@@ -90,8 +95,7 @@
       tableSplitWidth: 1420,
       rankChartsWidth: 1440,
       rankChartsPerZipImage: 5,
-      heatmapKingdomsPerImage: 45,
-      heatmapBandsPerImage: 70,
+      heatmapMaxImageHeight: 5000,
     },
   };
 
@@ -129,6 +133,9 @@
       saveNamePlaceholder: "保存名 例: 候補A",
       saveFilter: "条件を保存",
       savedListUse: "保存済みリストを使う",
+      kingdomHistorySummary: "最近の王国リスト",
+      kingdomHistoryClear: "履歴を消去",
+      kingdomHistoryEmpty: "履歴はまだありません。",
       savedListAria: "保存済み王国番号リスト",
       savedListPlaceholder: "保存済みリストを選択",
       load: "読み込む",
@@ -169,14 +176,50 @@
       rankChartTitle: "ランキング分布図",
       rankChartPageNote: "キャッシュ済みデータから100M刻みの分布を表示します。",
       rankChartCloseAria: "閉じる",
-      rankChartCachedPowers: "キャッシュ済みリスト",
-      rankChartCacheOptions: "データ取得とキャッシュ設定",
-      rankChartRefreshSelectedCache: "選択を再取得",
+      rankChartCachedPowers: "再取得するキャッシュをチェック",
+      rankChartGraphPowerListLabel: "グラフのパワーを個別選択",
+      cachedPowerSelectionCount: "{count}件選択",
+      cachedPowerSelectAll: "すべてチェック",
+      cachedPowerSelectSearch: "検索パワーをチェック",
+      cachedPowerClear: "チェックを外す",
+      cachedPowerRefreshOne: "{power} のキャッシュを再取得",
+      cachedPowerNoSearchMatch: "検索パワーに一致するキャッシュがありません。",
+      rankChartCacheOptions: "データ・表示設定",
+      settingsBlocks: "ブロック",
+      settingsData: "データ取得",
+      settingsAppearance: "表示",
+      kingdomBlockHeading: "王国ブロック情報リスト",
+      kingdomBlockSourceLabel: "表示するデータ",
+      kingdomBlockSaveSummary: "表示中の王国ブロックを保存",
+      kingdomBlockSave: "保存",
+      kingdomBlockSaveHelp: "取得済みデータのキャッシュを、このブラウザ内に通常のキャッシュとは別に保存します。",
+      kingdomBlockName: "ブロック名",
+      kingdomBlockNamePlaceholder: "ブロック名（任意）",
+      kingdomBlockDelete: "削除",
+      kingdomBlockReturn: "現在へ戻る",
+      kingdomBlockReadOnly: "過去の王国ブロックを表示中です。取得・更新は現在のキャッシュへ戻って行ってください。",
+      kingdomBlockMeta: "{count}王国 · {powers}パワー · 保存 {date}",
+      kingdomBlockLiveHelp: "現在のキャッシュを表示しています。保存したブロックはリストで切り替えられます。",
+      kingdomBlockSource: "過去：{name} · {date}",
+      kingdomBlockLoading: "王国ブロック情報を読み込んでいます…",
+      kingdomBlockLive: "現在のキャッシュ",
+      kingdomBlockStorageError: "ブロック情報を保存・読み込みできませんでした。ブラウザの保存領域や設定を確認して再度お試しください。現在のキャッシュは変更していません。",
+      kingdomBlockNeedData: "保存できる取得済みデータのキャッシュがありません。先にデータを取得してください。",
+      kingdomBlockDefaultName: "王国ブロック",
+      kingdomBlockSaved: "「{name}」を保存しました。表示するデータは変更していません。",
+      kingdomBlockQuota: "保存容量が足りません。不要な保存済みブロックを削除してから再度お試しください。現在のキャッシュは変更していません。",
+      kingdomBlockMissing: "保存済みブロックが見つかりません。現在のキャッシュを表示します。",
+      kingdomBlockDeleted: "王国ブロック情報を削除しました。現在のキャッシュは変更していません。",
+      rankChartRefreshSelectedCache: "チェックしたキャッシュを再取得",
       rankChartPowerRange: "パワー範囲",
       rankChartPowerMin: "最小パワー",
       rankChartPowerMax: "最大パワー",
       rankChartPowerLower: "下限",
       rankChartPowerUpper: "上限",
+      rankChartPowerMinPrevious: "下限を1つ前のキャッシュ済み閾値へ",
+      rankChartPowerMinNext: "下限を1つ次のキャッシュ済み閾値へ",
+      rankChartPowerMaxPrevious: "上限を1つ前のキャッシュ済み閾値へ",
+      rankChartPowerMaxNext: "上限を1つ次のキャッシュ済み閾値へ",
       closeDataSettings: "設定を閉じる",
       rankChartPowerRangePlaceholder: "例: 1.0-2.0B または 1000M 1100M",
       rankChartKingdom: "王国番号（複数可）",
@@ -185,17 +228,47 @@
       rankChartTypeButtonLine: "折れ線グラフに切替",
       rankChartTypeButtonBar: "棒グラフに切替",
       rankChartTabs: "グラフの種類",
+      kingdomDataEmpty: "王国番号を入力できます。データ取得の設定で、必要なパワーのデータを取得してください。",
+      kingdomDataReady: "王国番号を入力すると、保存済みデータを絞り込みます。",
+      openDataSettings: "データ取得の設定",
+      retryKingdomData: "再試行",
+      rankChartEmptyPrompt: "王国番号を入力してください（例：123、Enterで追加）。",
+      rankChartHiddenPrompt: "王国がすべて非表示です。番号を押すと再表示できます。",
+      rankChartDataPrompt: "グラフには2つ以上のパワーのデータが必要です。設定から取得してください。",
+      rankChartNameBar: "棒グラフ",
+      rankChartNameLine: "折れ線グラフ",
+      rankChartNameHeatmapH: "王国別ヒートマップ",
+      rankChartNameHeatmapV: "パワー帯別ヒートマップ",
+      rankChartAvailabilityLegend: "斜線：算出不可 ／ ≥：下限 ／ 0：0人",
+      rankChartSortShortKingdomAsc: "王国番号 ↑",
+      rankChartSortShortKingdomDesc: "王国番号 ↓",
+      rankChartSortShortTotalDesc: "合計人数 ↓",
+      rankChartSortShortTotalAsc: "合計人数 ↑",
+      rankChartSortShortAverageDesc: "平均パワー ↓",
+      rankChartSortShortAverageAsc: "平均パワー ↑",
       rankChartTabBar: "棒",
       rankChartTabLine: "折れ線",
-      rankChartTabHeatmapH: "H横",
-      rankChartTabHeatmapV: "H縦",
+      rankChartTabHeatmapH: "王国別",
+      rankChartTabHeatmapV: "パワー帯別",
       rankChartHeatmapH: "横ヒートマップ：王国ごとの分布と合計人数",
       rankChartHeatmapV: "縦ヒートマップ：パワー帯ごとの王国比較",
       rankChartHeatmapTotal: "範囲内合計",
       rankChartHeatmapSummary: "人数 / 平均パワー",
       rankChartHeatmapZero: "0人",
+      rankChartHeatmapMinimum: "≥：下限",
       rankChartHeatmapUnavailable: "算出不可",
-      rankChartHeatmapNote: "* 算出不可の区間を含む合計は、算出できた区間のみの人数です。",
+      rankChartHeatmapNote: "≥ は下限、* は算出できない区間を含む下限です。両端の順位から合計を求めます。両端ともランク外なら算出できません。",
+      rankChartPartial: "* 算出不可区間あり",
+      rankChartEstimate: "推定平均",
+      rankChartCoverage: "平均対象 {players}人 · 確定 {exact}/{bands}区間",
+      rankChartCoverageKey: "合計欄の2行目　平均対象人数 · 確定区間数 / 全区間数",
+      rankChartMeanPlayers: "平均対象人数",
+      rankChartConfirmedBands: "確定区間（全{bands}）",
+      rankChartIssues: "注意点",
+      rankChartIssueInverted: "順位逆転",
+      rankChartIssueMixed: "取得時刻の差",
+      rankChartIssueExpired: "期限切れ",
+      rankChartIssueMissing: "データ不足",
       rankChartHeatmapDescription: "{from} – {to} / {count}王国 / 100M刻み",
       rankChartSort: "並び順",
       rankChartSortKingdomAsc: "王国番号：小さい順",
@@ -204,9 +277,10 @@
       rankChartSortTotalAsc: "範囲内合計：少ない順",
       rankChartSortAverageDesc: "平均パワー：高い順",
       rankChartSortAverageAsc: "平均パワー：低い順",
-      rankChartAverage: "平均パワー（推計）",
+      rankChartAverage: "平均パワー（確定区間の推計）",
       rankChartAverageUnavailable: "平均算出不可",
-      rankChartAverageNote: "帯中央値を人数で重み付けした推計値。算出不可の帯は除外。",
+      rankChartAverageNote: "帯中央値を人数で重み付けした推計値（確定できた区間のみ）。下限・算出不可の区間は除外。",
+      rankChartCountAtLeast: "≥{count}人",
       rankChartExportImage: "グラフ画像を保存",
       rankChartBack: "フィルタ画面へ戻る",
       scrollTop: "先頭へ戻る",
@@ -218,13 +292,20 @@
       rankChartNoData: "指定条件でプロットできるランキング分布がありません。",
       rankChartRendered: "{kingdom} のランキング分布を表示しました。",
       rankChartToggleKingdom: "K{kingdom} の表示を切り替え",
+      rankChartAllOn: "一括オン",
+      rankChartAllOff: "一括オフ",
+      rankChartAllOnAria: "すべての王国を表示",
+      rankChartAllOffAria: "すべての王国を非表示",
       rankChartRemoveKingdom: "K{kingdom} をリストから削除",
-      rankChartKingdomAddPlaceholder: "国番号を追加",
+      rankChartKingdomAddPlaceholder: "例：123（Enterで追加）",
       rankChartExportNoCharts: "画像に保存するグラフがありません。",
       rankChartExportPreparing: "グラフ画像を準備しています...",
       rankChartExportDone: "グラフ画像を保存しました。",
+      rankChartExportLinksReady: "分割したPNGを選んで保存してください。",
+      rankChartExportDownloads: "分割したPNG",
+      rankChartExportDownloadPart: "PNG {part} を保存",
       rankChartExportFailed: "グラフ画像の保存に失敗しました: {message}",
-      rankChartRefreshSelectRequired: "再取得するキャッシュ済みリストを1件以上選択してください。",
+      rankChartRefreshSelectRequired: "再取得するキャッシュを1件以上チェックしてください。",
       rankChartRefreshLoading: "選択したキャッシュ済みリストを再取得しています... ({index}/{count})",
       rankChartRefreshDone: "{count}件のキャッシュ済みリストを再取得しました。",
       rankChartRefreshFailed: "キャッシュ済みリストの再取得に失敗しました: {message}",
@@ -239,6 +320,7 @@
       rankTooltipTriggerAria: "ランク0の説明を表示",
       rankTooltip: "0はランク外です",
       perPage: "{size}件ずつ",
+      liveStorageUnavailable: "保存した取得データを開けませんでした。ブラウザの保存設定を確認し、再読み込みしてください。",
       cacheUnused: "キャッシュ未使用",
       runtimeNotice:
         "現在は <strong>file://</strong> で開かれています。{browser} での直接起動は制約が多いため、<strong>http://127.0.0.1:6080</strong> から開くと Node.js のローカルプロキシ経由で取得できます。",
@@ -274,6 +356,16 @@
       ocrPreparingProgress: "OCRモデル準備中: {status}{percent}",
       ocrProcessingProgress: "OCR実行中: {prefix}{status}{percent}",
       apiLoading: "APIからデータ取得中です...",
+      cancelFetch: "中断",
+      resumeFetch: "再開（{done}/{count}件取得済み）",
+      fetchCancelled: "中断しました。取得済みのデータはこのタブで再開できます。",
+      fetchInvalidResponse: "APIから有効な王国一覧を取得できませんでした。",
+      fetchInvalidKingdom: "王国データに重複または不正な値があります。",
+      fetchKingdomDrop: "前回または他のパワーと比べて王国が20%以上欠けています。時間をおいて再取得してください。",
+      fetchSaveFailed: "保存できませんでした。ブラウザの空き容量を確認して再開してください。",
+      fetchExpired: "取得に5分以上かかりました。範囲を狭めて再取得してください。",
+      fetchRetrying: "{power} の通信を再試行します（{attempt}/2）。",
+      fetchLimit: "パワーは1回に{limit}件まで、正の整数Mまたは小数第1位までのBで指定してください。",
       batchFetchLoading: "{from} から {to} まで {count}件を取得中です...",
       batchFetchProgress: "取得中: {power} ({index}/{count})",
       batchFetchDone: "{from} から {to} まで {count}件のキャッシュ取得が完了しました。",
@@ -340,6 +432,9 @@
       saveNamePlaceholder: "Name e.g. Candidate A",
       saveFilter: "Save Filter",
       savedListUse: "Use Saved List",
+      kingdomHistorySummary: "Recent kingdom lists",
+      kingdomHistoryClear: "Clear history",
+      kingdomHistoryEmpty: "No history yet.",
       savedListAria: "Saved kingdom list",
       savedListPlaceholder: "Select a saved list",
       load: "Load",
@@ -380,14 +475,50 @@
       rankChartTitle: "Rank Distribution",
       rankChartPageNote: "Show 100M-step distributions from cached data.",
       rankChartCloseAria: "Close",
-      rankChartCachedPowers: "Cached Lists",
-      rankChartCacheOptions: "Data and cache settings",
-      rankChartRefreshSelectedCache: "Refresh Selected",
+      rankChartCachedPowers: "Check caches to refresh",
+      rankChartGraphPowerListLabel: "Select individual chart powers",
+      cachedPowerSelectionCount: "{count} selected",
+      cachedPowerSelectAll: "Check all",
+      cachedPowerSelectSearch: "Check search power",
+      cachedPowerClear: "Clear checks",
+      cachedPowerRefreshOne: "Refresh the {power} cache",
+      cachedPowerNoSearchMatch: "No cache matches the search power.",
+      rankChartCacheOptions: "Data and display settings",
+      settingsBlocks: "Blocks",
+      settingsData: "Fetch data",
+      settingsAppearance: "Display",
+      kingdomBlockHeading: "Kingdom block information",
+      kingdomBlockSourceLabel: "Data source",
+      kingdomBlockSaveSummary: "Save the displayed kingdom block",
+      kingdomBlockSave: "Save",
+      kingdomBlockSaveHelp: "Save the fetched data cache in this browser, separately from the live cache.",
+      kingdomBlockName: "Block name",
+      kingdomBlockNamePlaceholder: "Optional block name",
+      kingdomBlockDelete: "Delete",
+      kingdomBlockReturn: "Live cache",
+      kingdomBlockReadOnly: "Viewing a historical kingdom block. Return to the live cache to fetch or refresh data.",
+      kingdomBlockMeta: "{count} kingdoms · {powers} powers · Saved {date}",
+      kingdomBlockLiveHelp: "Viewing the live cache. Select a saved block to view its historical data.",
+      kingdomBlockSource: "Historical kingdom block: {name} · Saved {date}",
+      kingdomBlockLoading: "Loading kingdom block information…",
+      kingdomBlockLive: "Live cache",
+      kingdomBlockStorageError: "Could not save or load block information. Check browser storage and try again. The live cache has not been changed.",
+      kingdomBlockNeedData: "There is no fetched data cache to save. Fetch data first.",
+      kingdomBlockDefaultName: "Kingdom block",
+      kingdomBlockSaved: "Saved “{name}”. The displayed data source has not changed.",
+      kingdomBlockQuota: "Storage is full. Delete an unneeded saved block and try again. The live cache has not changed.",
+      kingdomBlockMissing: "Saved block not found. Showing the live cache.",
+      kingdomBlockDeleted: "Deleted the saved kingdom block. The live cache has not changed.",
+      rankChartRefreshSelectedCache: "Refresh checked caches",
       rankChartPowerRange: "Power Range",
       rankChartPowerMin: "Minimum power",
       rankChartPowerMax: "Maximum power",
       rankChartPowerLower: "Min",
       rankChartPowerUpper: "Max",
+      rankChartPowerMinPrevious: "Move the lower bound to the previous cached threshold",
+      rankChartPowerMinNext: "Move the lower bound to the next cached threshold",
+      rankChartPowerMaxPrevious: "Move the upper bound to the previous cached threshold",
+      rankChartPowerMaxNext: "Move the upper bound to the next cached threshold",
       closeDataSettings: "Close settings",
       rankChartPowerRangePlaceholder: "Example: 1.0-2.0B or 1000M 1100M",
       rankChartKingdom: "Kingdom IDs (multiple allowed)",
@@ -396,17 +527,47 @@
       rankChartTypeButtonLine: "Switch to Line Chart",
       rankChartTypeButtonBar: "Switch to Bar Chart",
       rankChartTabs: "Chart type",
+      kingdomDataEmpty: "Enter kingdom IDs, then open data settings to load the power data you need.",
+      kingdomDataReady: "Enter kingdom IDs to filter saved data.",
+      openDataSettings: "Data settings",
+      retryKingdomData: "Retry",
+      rankChartEmptyPrompt: "Enter a kingdom ID (e.g. 123, then Enter to add).",
+      rankChartHiddenPrompt: "All kingdoms are hidden. Press a kingdom number to show it again.",
+      rankChartDataPrompt: "Charts need data for at least two power thresholds. Load them in settings.",
+      rankChartNameBar: "Bar chart",
+      rankChartNameLine: "Line chart",
+      rankChartNameHeatmapH: "Heatmap by kingdom",
+      rankChartNameHeatmapV: "Heatmap by power band",
+      rankChartAvailabilityLegend: "Hatching: unavailable / ≥: lower bound / 0: no players",
+      rankChartSortShortKingdomAsc: "Kingdom ↑",
+      rankChartSortShortKingdomDesc: "Kingdom ↓",
+      rankChartSortShortTotalDesc: "Players ↓",
+      rankChartSortShortTotalAsc: "Players ↑",
+      rankChartSortShortAverageDesc: "Avg power ↓",
+      rankChartSortShortAverageAsc: "Avg power ↑",
       rankChartTabBar: "Bar",
       rankChartTabLine: "Line",
-      rankChartTabHeatmapH: "H horiz.",
-      rankChartTabHeatmapV: "H vert.",
+      rankChartTabHeatmapH: "Kingdoms",
+      rankChartTabHeatmapV: "Power bands",
       rankChartHeatmapH: "Horizontal heatmap: kingdom distributions and totals",
       rankChartHeatmapV: "Vertical heatmap: kingdoms by power band",
       rankChartHeatmapTotal: "Range total",
       rankChartHeatmapSummary: "Players / average power",
       rankChartHeatmapZero: "0 players",
+      rankChartHeatmapMinimum: "≥: lower bound",
       rankChartHeatmapUnavailable: "Unavailable",
-      rankChartHeatmapNote: "* Totals with unavailable bands include only bands that can be calculated.",
+      rankChartHeatmapNote: "≥ marks a lower bound. * marks a lower bound with unavailable bands. Endpoint ranks can give a total unless both are out of rank.",
+      rankChartPartial: "* Unavailable bands",
+      rankChartEstimate: "Est. average",
+      rankChartCoverage: "Players in average {players} · {exact}/{bands} bands confirmed",
+      rankChartCoverageKey: "Second line of totals    Players in average · confirmed bands / all bands",
+      rankChartMeanPlayers: "Players in average",
+      rankChartConfirmedBands: "Confirmed (of {bands})",
+      rankChartIssues: "Data issues",
+      rankChartIssueInverted: "Rank reversal",
+      rankChartIssueMixed: "Time gap",
+      rankChartIssueExpired: "Expired",
+      rankChartIssueMissing: "Missing data",
       rankChartHeatmapDescription: "{from} – {to} / {count} kingdoms / 100M bands",
       rankChartSort: "Sort by",
       rankChartSortKingdomAsc: "Kingdom ID: ascending",
@@ -415,9 +576,10 @@
       rankChartSortTotalAsc: "Range total: fewest first",
       rankChartSortAverageDesc: "Average power: highest first",
       rankChartSortAverageAsc: "Average power: lowest first",
-      rankChartAverage: "Average power (estimate)",
+      rankChartAverage: "Average power (confirmed-band estimate)",
       rankChartAverageUnavailable: "Average unavailable",
-      rankChartAverageNote: "Band midpoints weighted by player counts; unavailable bands are excluded.",
+      rankChartAverageNote: "Band midpoints weighted by player counts using confirmed bands only; lower-bound and unavailable bands are excluded.",
+      rankChartCountAtLeast: "≥{count} players",
       rankChartExportImage: "Save Chart Images",
       rankChartBack: "Back to Filters",
       scrollTop: "Back to Top",
@@ -429,13 +591,20 @@
       rankChartNoData: "No rank distribution can be plotted for the selected conditions.",
       rankChartRendered: "Displayed rank distribution for {kingdom}.",
       rankChartToggleKingdom: "Toggle visibility for K{kingdom}",
+      rankChartAllOn: "All on",
+      rankChartAllOff: "All off",
+      rankChartAllOnAria: "Show all kingdoms",
+      rankChartAllOffAria: "Hide all kingdoms",
       rankChartRemoveKingdom: "Remove K{kingdom} from the list",
-      rankChartKingdomAddPlaceholder: "Add kingdom IDs",
+      rankChartKingdomAddPlaceholder: "e.g. 123 (Enter to add)",
       rankChartExportNoCharts: "There are no charts to save as an image.",
       rankChartExportPreparing: "Preparing chart image...",
       rankChartExportDone: "Saved the chart image(s).",
+      rankChartExportLinksReady: "Choose each split PNG to save it.",
+      rankChartExportDownloads: "Split PNG files",
+      rankChartExportDownloadPart: "Save PNG {part}",
       rankChartExportFailed: "Failed to save chart image: {message}",
-      rankChartRefreshSelectRequired: "Select at least one cached list to refresh.",
+      rankChartRefreshSelectRequired: "Check at least one cache to refresh.",
       rankChartRefreshLoading: "Refreshing selected cached lists... ({index}/{count})",
       rankChartRefreshDone: "Refreshed {count} cached lists.",
       rankChartRefreshFailed: "Failed to refresh cached lists: {message}",
@@ -450,6 +619,7 @@
       rankTooltipTriggerAria: "Show rank 0 description",
       rankTooltip: "0 means out of rank",
       perPage: "{size} / page",
+      liveStorageUnavailable: "Could not open the saved data. Check browser storage settings and reload.",
       cacheUnused: "Cache not used",
       runtimeNotice:
         "You are currently opening this app via <strong>file://</strong>. Direct launch in {browser} has restrictions, so open from <strong>http://127.0.0.1:6080</strong> to fetch data through the local Node.js proxy.",
@@ -485,6 +655,16 @@
       ocrPreparingProgress: "Preparing OCR model: {status}{percent}",
       ocrProcessingProgress: "OCR in progress: {prefix}{status}{percent}",
       apiLoading: "Fetching data from API...",
+      cancelFetch: "Cancel",
+      resumeFetch: "Resume ({done}/{count} fetched)",
+      fetchCancelled: "Cancelled. You can resume in this tab.",
+      fetchInvalidResponse: "The API did not return a valid kingdom list.",
+      fetchInvalidKingdom: "A kingdom row was invalid or duplicated.",
+      fetchKingdomDrop: "At least 20% of kingdoms are missing compared with the previous result or another power. Try again later.",
+      fetchSaveFailed: "Could not save the results. Check available browser storage and resume.",
+      fetchExpired: "Fetching took over five minutes. Try a smaller range.",
+      fetchRetrying: "Retrying {power} ({attempt}/2).",
+      fetchLimit: "Enter up to {limit} powers as positive whole M values or B values with one decimal place.",
       batchFetchLoading: "Fetching {count} entries from {from} to {to}...",
       batchFetchProgress: "Fetching: {power} ({index}/{count})",
       batchFetchDone: "Cached {count} entries from {from} to {to}.",
@@ -642,6 +822,9 @@
       this.setAttr("#kingdomListNameInput", "placeholder", "saveNamePlaceholder");
       this.setText("#saveKingdomListButton", "saveFilter");
       this.setText(".saved-kingdom-block.mt-3 .saved-kingdom-title", "savedListUse");
+      this.setText("#kingdomHistorySummaryText", "kingdomHistorySummary");
+      this.setText("#rankKingdomHistorySummaryText", "kingdomHistorySummary");
+      this.setText("#clearKingdomHistoryButton", "kingdomHistoryClear");
       this.setAttr("#savedKingdomListSelect", "aria-label", "savedListAria");
       this.setText("#loadKingdomListButton", "load");
       this.setText("#deleteKingdomListButton", "delete");
@@ -670,6 +853,7 @@
       this.setText("#fetchButton", "fetchButton");
       this.setText("label[for='refetchButton']", "refetch");
       this.setText("#refetchButton", "refetchButton");
+      this.setText("#cancelFetchButton", "cancelFetch");
       this.setText("#resultMetaHeading", "resultMetaHeading");
       this.setText("#prevPageButton", "prevPage");
       this.setText("#nextPageButton", "nextPage");
@@ -679,9 +863,15 @@
       this.setAttr("#scrollTopButton", "aria-label", "scrollTop");
       this.setAttr("#scrollTopButton", "title", "scrollTop");
       this.setText("#rankChartCachedPowersLabel", "rankChartCachedPowers");
+      this.setText("#rankChartGraphPowerListLabel", "rankChartGraphPowerListLabel");
+      this.setText("#selectAllCachedPowersButton", "cachedPowerSelectAll");
+      this.setText("#selectSearchPowersButton", "cachedPowerSelectSearch");
+      this.setText("#clearCachedPowersButton", "cachedPowerClear");
       this.setAttr("#rankChartCacheOptionsSummary", "aria-label", "rankChartCacheOptions");
       this.setAttr("#rankChartCacheOptionsSummary", "title", "rankChartCacheOptions");
       this.setText("#dataSettingsTitle", "rankChartCacheOptions");
+      this.setText("#openDataSettingsButton", "openDataSettings");
+      this.setText("#retryKingdomDataButton", "retryKingdomData");
       this.setAttr("#closeDataSettingsButton", "aria-label", "closeDataSettings");
       this.setAttr("#appViewSwitch", "aria-label", "viewNavigation");
       this.setText("#showKingdomInfoButton", "kingdomInfoView");
@@ -694,7 +884,20 @@
       this.setAttr("#rankChartPowerMaxValue", "aria-label", "rankChartPowerMax");
       this.setText("#rankChartPowerLowerLabel", "rankChartPowerLower");
       this.setText("#rankChartPowerUpperLabel", "rankChartPowerUpper");
+      for (const [id, key] of [
+        ["#rankChartPowerMinPreviousButton", "rankChartPowerMinPrevious"],
+        ["#rankChartPowerMinNextButton", "rankChartPowerMinNext"],
+        ["#rankChartPowerMaxPreviousButton", "rankChartPowerMaxPrevious"],
+        ["#rankChartPowerMaxNextButton", "rankChartPowerMaxNext"],
+      ]) {
+        this.setAttr(id, "aria-label", key);
+        this.setAttr(id, "title", key);
+      }
       this.setText("#rankChartKingdomLabel", "rankChartKingdom");
+      this.setText("#rankChartAllOnButton", "rankChartAllOn");
+      this.setText("#rankChartAllOffButton", "rankChartAllOff");
+      this.setAttr("#rankChartAllOnButton", "aria-label", "rankChartAllOnAria");
+      this.setAttr("#rankChartAllOffButton", "aria-label", "rankChartAllOffAria");
       this.setAttr("#rankChartKingdomEntryInput", "placeholder", "rankChartKingdomAddPlaceholder");
       this.setText("#emptyState .message-body", "emptyState");
       this.setText("#sortKingdomLabel", "sortKingdom");
@@ -832,6 +1035,8 @@
       this.powerCandidateSelect = document.getElementById("powerCandidateSelect");
       this.fetchButton = document.getElementById("fetchButton");
       this.refetchButton = document.getElementById("refetchButton");
+      this.cancelFetchButton = document.getElementById("cancelFetchButton");
+      this.resumeFetchButton = document.getElementById("resumeFetchButton");
       this.status = document.getElementById("status");
       this.statusBody = this.status.querySelector(".message-body");
       this.runtimeNotice = document.getElementById("runtimeNotice");
@@ -853,6 +1058,11 @@
       this.pageSizeSelect = document.getElementById("pageSizeSelect");
       this.resetFiltersButton = document.getElementById("resetFiltersButton");
       this.kingdomRangeListInput = document.getElementById("kingdomRangeListInput");
+      this.kingdomHistory = document.getElementById("kingdomHistory");
+      this.kingdomHistoryList = document.getElementById("kingdomHistoryList");
+      this.rankKingdomHistory = document.getElementById("rankKingdomHistory");
+      this.rankKingdomHistoryList = document.getElementById("rankKingdomHistoryList");
+      this.clearKingdomHistoryButton = document.getElementById("clearKingdomHistoryButton");
       this.kingdomListNameInput = document.getElementById("kingdomListNameInput");
       this.savedKingdomListSelect = document.getElementById("savedKingdomListSelect");
       this.saveKingdomListButton = document.getElementById("saveKingdomListButton");
@@ -867,6 +1077,12 @@
       this.exportTableImageButton = document.getElementById("exportTableImageButton");
       this.openRankChartButton = document.getElementById("openRankChartButton");
       this.rankChartPowerList = document.getElementById("rankChartPowerList");
+      this.cachedPowerRefreshList = document.getElementById("cachedPowerRefreshList");
+      this.cachedPowerSelectionCount = document.getElementById("cachedPowerSelectionCount");
+      this.cachedPowerRefreshStatus = document.getElementById("cachedPowerRefreshStatus");
+      this.selectAllCachedPowersButton = document.getElementById("selectAllCachedPowersButton");
+      this.selectSearchPowersButton = document.getElementById("selectSearchPowersButton");
+      this.clearCachedPowersButton = document.getElementById("clearCachedPowersButton");
       this.refreshRankChartCacheButton = document.getElementById("refreshRankChartCacheButton");
       this.rankChartPowerRangeInput = document.getElementById("rankChartPowerRangeInput");
       this.rankChartPowerMin = document.getElementById("rankChartPowerMin");
@@ -874,6 +1090,7 @@
       this.rankChartPowerSlider = document.getElementById("rankChartPowerSlider");
       this.rankChartPowerMinValue = document.getElementById("rankChartPowerMinValue");
       this.rankChartPowerMaxValue = document.getElementById("rankChartPowerMaxValue");
+      this.rankChartPowerStepButtons = [...document.querySelectorAll(".rank-chart-power-step")];
       this.rankChartPowerRangeFill = document.getElementById("rankChartPowerRangeFill");
       this.rankChartPowerTicks = document.getElementById("rankChartPowerTicks");
       this.rankChartCacheOptions = document.getElementById("rankChartCacheOptions");
@@ -889,7 +1106,11 @@
       this.exportRankChartsImageButton = document.getElementById("exportRankChartsImageButton");
       this.rankChartStatus = document.getElementById("rankChartStatus");
       this.rankChartStatusMessage = document.getElementById("rankChartStatusMessage");
+      this.rankChartDownloads = document.getElementById("rankChartDownloads");
+      this.rankChartDownloadLinks = document.getElementById("rankChartDownloadLinks");
       this.rankChartKingdomToggles = document.getElementById("rankChartKingdomToggles");
+      this.rankChartAllOnButton = document.getElementById("rankChartAllOnButton");
+      this.rankChartAllOffButton = document.getElementById("rankChartAllOffButton");
       this.rankChartCanvasList = document.getElementById("rankChartCanvasList");
       this.appViewSwitch = document.getElementById("appViewSwitch");
       this.showKingdomInfoButton = document.getElementById("showKingdomInfoButton");
@@ -897,6 +1118,35 @@
       this.scrollTopButton = document.getElementById("scrollTopButton");
       this.pageIndicator = document.getElementById("pageIndicator");
       this.emptyState = document.getElementById("emptyState");
+      this.kingdomResultsCard = document.getElementById("kingdomResultsCard");
+      this.kingdomDataState = document.getElementById("kingdomDataState");
+      this.kingdomDataMessage = document.getElementById("kingdomDataMessage");
+      this.openDataSettingsButton = document.getElementById("openDataSettingsButton");
+      this.retryKingdomDataButton = document.getElementById("retryKingdomDataButton");
+      this.headerPreferences = document.getElementById("headerPreferences");
+      this.headerPreferencesSlot = document.getElementById("headerPreferencesSlot");
+      this.settingsPreferences = document.getElementById("settingsPreferences");
+      this.kingdomBlockHeading = document.getElementById("kingdomBlockHeading");
+      this.kingdomBlockSourceLabel = document.getElementById("kingdomBlockSourceLabel");
+      this.saveKingdomBlockSummary = document.getElementById("saveKingdomBlockSummary");
+      this.saveKingdomBlockButton = document.getElementById("saveKingdomBlockButton");
+      this.kingdomBlockSaveHelp = document.getElementById("kingdomBlockSaveHelp");
+      this.deleteKingdomBlockButton = document.getElementById("deleteKingdomBlockButton");
+      this.returnLiveCacheButton = document.getElementById("returnLiveCacheButton");
+      this.kingdomBlockReadOnly = document.getElementById("kingdomBlockReadOnly");
+      this.kingdomBlockName = document.getElementById("kingdomBlockName");
+      this.kingdomBlockSelect = document.getElementById("kingdomBlockSelect");
+      this.kingdomBlockMeta = document.getElementById("kingdomBlockMeta");
+      this.kingdomBlockSource = document.getElementById("kingdomBlockSource");
+      this.kingdomBlockSourceText = document.getElementById("kingdomBlockSourceText");
+      this.kingdomBlockStatus = document.getElementById("kingdomBlockStatus");
+      this.settingsTabButtons = [...document.querySelectorAll("[data-settings-panel]")];
+      this.sharedFetchControls = document.querySelector(".shared-fetch-controls");
+      this.headerHelpPanel = document.getElementById("headerHelpPanel");
+      this.headerInfoButton = document.getElementById("headerInfoButton");
+      this.closeDataSettingsButton = document.getElementById("closeDataSettingsButton");
+      this.rankChartEmptyState = document.getElementById("rankChartEmptyState");
+      this.rankChartActiveName = document.getElementById("rankChartActiveName");
       this.resultTable = document.getElementById("resultTable");
       this.resultBody = document.getElementById("resultBody");
       this.cacheInfo = document.getElementById("cacheInfo");
@@ -1087,6 +1337,10 @@
   class CacheStore {
     constructor(config) {
       this.config = config;
+      // v2 did not check acquisition times or whole-range rank inversions.
+      this.maxSpanMs = config.maxSnapshotSpanMs ?? 5 * 60 * 1000;
+      this.averageVersion = 3;
+      this.averageMethod = "band-midpoint-weighted-coherent-v3";
     }
 
     readLegacyCookie() {
@@ -1104,8 +1358,25 @@
       return null;
     }
 
-    readStore() {
+    readRawStore() {
       const raw = window.localStorage.getItem(this.config.cacheStorageKey);
+      if (!raw?.startsWith('{"liveSnapshot":')) return raw;
+      return this.livePointer === raw ? this.liveRaw : null;
+    }
+
+    async restoreLiveSnapshot() {
+      const pointer = window.localStorage.getItem(this.config.cacheStorageKey);
+      if (!pointer?.startsWith('{"liveSnapshot":')) return;
+      const raw = await window.LiveSnapshotStore.read(JSON.parse(pointer).liveSnapshot);
+      if (!raw || pointer !== window.localStorage.getItem(this.config.cacheStorageKey)) {
+        throw new Error("Live snapshot unavailable");
+      }
+      this.livePointer = pointer;
+      this.liveRaw = raw;
+    }
+
+    readStore() {
+      const raw = this.readRawStore();
       if (!raw) return { items: {} };
       try {
         const parsed = JSON.parse(raw);
@@ -1171,6 +1442,29 @@
       return JSON.stringify({ ...store, items });
     }
 
+    sanitizeCache(cache) {
+      if (!cache || typeof cache !== "object" || !Array.isArray(cache.kingdomList)) return cache;
+      return {
+        ...cache,
+        kingdomList: cache.kingdomList.filter((row) => this.isValidCachedRow(row)),
+      };
+    }
+
+    isValidCachedRow(row) {
+      if (Array.isArray(row)) {
+        return Number.isFinite(Number(row[0])) && this.isValidRank(row[1]);
+      }
+      if (!row || typeof row !== "object") return false;
+      return Number.isFinite(Number(row.kingdomId ?? row.kingdom_id ?? row.id)) && this.isValidRank(row.rank);
+    }
+
+    isValidRank(value) {
+      if ((typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")) return false;
+      const rank = Number(value);
+      return Number.isInteger(rank) && rank >= 0 && rank <= 50;
+    }
+
     cacheTimestamp(value) {
       const timestamp = Date.parse(value && value.requestedAt ? value.requestedAt : "");
       return Number.isFinite(timestamp) ? timestamp : 0;
@@ -1186,8 +1480,7 @@
       );
     }
 
-    readByPower(power) {
-      const store = this.readStore();
+    readByPower(power, store = this.readStore()) {
       const fromStore = store.items[String(power)];
       if (fromStore) return fromStore;
 
@@ -1198,93 +1491,252 @@
       return null;
     }
 
+    async writeBatch(snapshots) {
+      if (!this.isCoherentBatch(snapshots) || snapshots.some((row) => row.batchId !== snapshots[0].batchId)) return false;
+      const key = this.config.cacheStorageKey;
+      const before = window.localStorage.getItem(key);
+      if (before?.startsWith('{"liveSnapshot":') && this.livePointer !== before) return false;
+      const store = this.readStore();
+      for (const cache of snapshots) {
+        const safe = this.sanitizeCache(cache);
+        if (!safe.kingdomList?.length || safe.kingdomList.length !== cache.kingdomList.length) return false;
+        store.items[safe.requestPlan.power] = safe;
+      }
+      // A single storage mutation publishes all requested thresholds together.
+      // Discard rebuildable metadata before considering any source eviction.
+      delete store.average;
+      const serialized = this.serializeStore(store);
+      let saved = false;
+      try {
+        window.localStorage.setItem(key, serialized);
+        saved = true;
+      } catch (error) {
+        if (!this.isQuotaExceededError(error)) throw error;
+        if (snapshots.length === 1 && !this.livePointer) {
+          const power = String(snapshots[0].requestPlan.power);
+          const expired = Object.keys(store.items).filter((k) => k !== power &&
+            Date.now() - this.cacheTimestamp(store.items[k]) >= this.config.cacheValidMs);
+          if (expired.length) {
+            const items = { ...store.items };
+            for (const key of expired) delete items[key];
+            try {
+              window.localStorage.setItem(key, this.serializeStore({ ...store, items }));
+              store.items = items;
+              saved = true;
+            } catch (retryError) {
+              if (!this.isQuotaExceededError(retryError)) throw retryError;
+            }
+          }
+        }
+      }
+      const oldPointer = this.livePointer;
+      if (saved) {
+        this.livePointer = this.liveRaw = null;
+      } else {
+        if (!window.LiveSnapshotStore) return false;
+        const id = Array.from(window.crypto.getRandomValues(new Uint32Array(4))).join("-");
+        const pointer = JSON.stringify({ liveSnapshot: id });
+        try {
+          await window.LiveSnapshotStore.save(id, serialized);
+          if (window.localStorage.getItem(key) !== before) throw new Error("Concurrent cache update");
+          window.localStorage.setItem(key, pointer);
+        } catch (error) {
+          window.LiveSnapshotStore.remove(id).catch(() => {});
+          console.warn("Snapshot commit failed", error);
+          return false;
+        }
+        this.livePointer = pointer;
+        this.liveRaw = serialized;
+      }
+      if (oldPointer) window.LiveSnapshotStore.remove(JSON.parse(oldPointer).liveSnapshot).catch(() => {});
+      this.writeLegacyCookie(snapshots.at(-1));
+      this.updateAverage(store);
+      return true;
+    }
+
     write(value, { deferAverage = false } = {}) {
-      const key = String(value && value.requestPlan ? value.requestPlan.power : "");
+      const safeValue = this.sanitizeCache(value);
+      const key = String(safeValue && safeValue.requestPlan ? safeValue.requestPlan.power : "");
       if (key) {
         const store = this.readStore();
-        store.items[key] = value;
+        store.items[key] = safeValue;
         this.writeStore(store, key);
       }
 
-      // 旧形式との互換のために最新結果をCookieにも保存する（サイズ超過時はlocalStorageのみ有効）。
+      this.writeLegacyCookie(safeValue);
+      if (!deferAverage) this.updateAverage();
+    }
+
+    writeLegacyCookie(safeValue) {
       try {
-        const serialized = encodeURIComponent(JSON.stringify(value));
+        const serialized = encodeURIComponent(JSON.stringify(safeValue));
+        if (serialized.length > 3900) {
+          document.cookie = `${this.config.cookieName}=; max-age=0; path=/; SameSite=Lax`;
+          return;
+        }
         document.cookie =
           `${this.config.cookieName}=${serialized}; max-age=${this.config.cookieMaxAgeSec}; path=/; SameSite=Lax`;
       } catch (error) {
         console.warn("legacy cookie cache write skipped", error);
       }
-      if (!deferAverage) this.updateAverage();
     }
 
-    updateAverage() {
-      return this.getAverage(Object.keys(this.readStore().items || {}).map(Number));
+    isCoherentBatch(snapshots) {
+      if (!snapshots.length) return false;
+      const times = snapshots.map((row) => this.cacheTimestamp(row));
+      return times.every((time) => time > 0) &&
+        Math.max(...times) - Math.min(...times) <= this.maxSpanMs;
     }
 
-    getAverage(powers) {
-      const store = this.readStore();
-      const selected = [...new Set(powers)].filter((power) => Number.isFinite(power) && power > 0).sort((a, b) => a - b);
-      if (!selected.length) return { values: {} };
-      const steps = [];
-      for (let power = Math.ceil(selected[0] / 100) * 100; power <= selected[selected.length - 1]; power += 100) steps.push(power);
-      const maps = steps.map((power) => {
-        const cache = store.items[String(power)];
-        const rows = cache && Array.isArray(cache.kingdomList) ? cache.kingdomList : [];
-        return new Map(rows.map((row) => [Number(row.kingdomId ?? row.kingdom_id ?? row.id), Number(row.rank)]));
-      });
-      // Include the source ranks, not only timestamps: imported caches can keep their original dates.
-      const signature = steps.map((power, index) => {
-        let hash = 2166136261;
-        for (const [kingdomId, rank] of maps[index]) {
-          hash = Math.imul(hash ^ (kingdomId | 0), 16777619);
-          hash = Math.imul(hash ^ (rank | 0), 16777619);
-        }
-        return `${power}:${store.items[String(power)]?.requestedAt || ""}:${maps[index].size}:${hash >>> 0}`;
-      }).join("|");
-      const key = `${selected[0]}-${selected[selected.length - 1]}`;
-      const cached = store.average?.version === 1 ? store.average.ranges?.[key] : null;
-      if (cached && cached.signature === signature && cached.values && typeof cached.values === "object") return cached;
+    updateAverage(store = this.readStore()) {
+      return this.getAverage(Object.keys(store.items || {}).map(Number), store);
+    }
 
-      const sums = new Map();
-      for (let index = 0; index < maps.length; index += 1) {
-        for (const id of maps[index].keys()) {
-          if (Number.isFinite(id) && !sums.has(id)) sums.set(id, { weighted: 0, count: 0 });
+    getAverage(powers, store = this.readStore()) {
+      return this.analyzeRange(powers, [], store).average;
+    }
+
+    // The same rank model drives chart cells, summary totals and average backfill.
+    bandCount(low, high) {
+      if (low == null || !high || (low > 0 && low < high)) return { count: 0, status: "unavailable" };
+      if (low === 0) return { count: 51 - high, status: "minimum" };
+      return { count: low - high, status: "exact" };
+    }
+
+    summarizeKingdom(kingdomId, thresholds) {
+      const ranks = thresholds.map((entry) => entry.ranks.get(kingdomId));
+      const counts = [], countStatus = [];
+      let previous = null, inverted = false, weighted = 0, averageCount = 0, exactBands = 0;
+      let earliest = Infinity, latest = -Infinity;
+      for (let i = 0; i < ranks.length; i++) {
+        const rank = ranks[i];
+        if (rank != null) {
+          if (previous > 0 && (rank === 0 || rank > previous)) inverted = true;
+          previous = rank;
+          earliest = Math.min(earliest, thresholds[i].time);
+          latest = Math.max(latest, thresholds[i].time);
         }
-        if (!index) continue;
-        const midpoint = (steps[index - 1] + steps[index]) / 2;
-        for (const [id, rank] of maps[index - 1]) {
-          const next = maps[index].get(id);
-          if (!sums.has(id) || !Number.isFinite(rank) || !Number.isFinite(next) || rank <= 0 || next <= 0) continue;
-          const count = Math.abs(next - rank);
-          const sum = sums.get(id);
-          sum.count += count;
-          sum.weighted += midpoint * count;
+        if (!i) continue;
+        const a = thresholds[i - 1], b = thresholds[i];
+        const band = Math.abs(b.time - a.time) > this.maxSpanMs
+          ? { count: 0, status: "unavailable" } : this.bandCount(ranks[i - 1], rank);
+        counts.push(band.count);
+        countStatus.push(band.status);
+        if (band.status === "exact") {
+          exactBands++;
+          averageCount += band.count;
+          weighted += (a.power + b.power) / 2 * band.count;
         }
       }
-      const result = {
-        signature,
-        from: selected[0],
-        to: selected[selected.length - 1],
-        values: Object.fromEntries([...sums].map(([id, sum]) => [id, sum.count > 0 ? sum.weighted / sum.count : null])),
+      const mixed = latest - earliest > this.maxSpanMs;
+      const quality = mixed ? "mixed" : inverted ? "inverted" :
+        thresholds.some((entry) => entry.expired) ? "expired" :
+        thresholds.some((entry) => entry.outsideBatch) ? "mixed" :
+        ranks.some((rank) => rank == null) ? "missing" : "ok";
+      const invalid = mixed || inverted;
+      // A missing interior threshold does not invalidate an observed endpoint difference.
+      // Missing endpoints allow only a lower bound from the widest observed subrange.
+      const observed = ranks.filter((rank) => rank != null);
+      const endpoints = this.bandCount(observed[0], observed.at(-1));
+      const complete = ranks[0] != null && ranks.at(-1) != null && ranks.length > 1;
+      const total = invalid ? 0 : endpoints.count;
+      const totalStatus = invalid ? "inconsistent" : complete ? endpoints.status :
+        total > 0 ? "minimum" : "unavailable";
+      const incomplete = !complete || (totalStatus === "minimum" && countStatus.includes("unavailable"));
+      return {
+        kingdomId, counts, countStatus, available: countStatus.map((s) => s !== "unavailable"),
+        total, totalStatus, incomplete, quality, exactBands,
+        averageCount: invalid ? 0 : averageCount,
+        average: !invalid && averageCount > 0 ? weighted / averageCount : null,
       };
-      this.persistAverage(key, result);
-      return result;
+    }
+
+    analyzeRange(powers, kingdomIds, store = this.readStore()) {
+      const selected = powers.filter((value) => Number.isSafeInteger(value) && value > 0);
+      const empty = { average: { values: {} }, charts: [], steps: [], hasAnyCache: false };
+      if (!selected.length) return empty;
+      const from = Math.min(...selected), to = Math.max(...selected);
+      const first = Math.ceil(from / 100) * 100;
+      const length = Math.floor((to - first) / 100) + 1;
+      if (length < 1 || length > (this.config.maxChartPowers || 500)) return empty;
+      const steps = Array.from({ length }, (_, i) => first + 100 * i);
+      const ids = new Set();
+      let hasAnyCache = false;
+      const now = Date.now();
+      const legacy = this.readLegacyCookie();
+      // Two explicitly fetched endpoints take precedence over older interior
+      // records from unrelated requests. Never bridge those records for bands.
+      const lower = store.items[steps[0]], upper = store.items[steps.at(-1)];
+      const anchor = lower?.batchId && lower.batchId === upper?.batchId &&
+        this.isCoherentBatch([lower, upper]) ? lower.batchId : null;
+      const thresholds = steps.map((power) => {
+        const cache = store.items[power] || (Number(legacy?.requestPlan?.power) === power ? legacy : null);
+        const ranks = new Map();
+        const time = this.cacheTimestamp(cache);
+        const expired = Boolean(cache && !this.historical && this.config.cacheValidMs &&
+          (!time || time > now || now - time >= this.config.cacheValidMs));
+        const api = this.config.api;
+        const outsideBatch = Boolean(cache && anchor && cache.batchId !== anchor &&
+          !this.isCoherentBatch([lower, cache, upper]));
+        const compatible = !outsideBatch && (!api || this.matchesPlan(cache, {
+          power, ...api.defaults, url: api.url, method: api.method,
+        }));
+        let hash = 2166136261;
+        if (Array.isArray(cache?.kingdomList)) {
+          hasAnyCache = true;
+          for (const row of cache.kingdomList) {
+            const id = Number(Array.isArray(row) ? row[0] : row?.kingdomId ?? row?.kingdom_id ?? row?.id);
+            const rank = Array.isArray(row) ? row[1] : row?.rank;
+            if (!Number.isSafeInteger(id) || id <= 0 || !this.isValidRank(rank)) continue;
+            ids.add(id);
+            if (expired || !compatible) continue;
+            ranks.set(id, Number(rank));
+            hash = Math.imul(hash ^ id, 16777619);
+            hash = Math.imul(hash ^ Number(rank), 16777619);
+          }
+        }
+        return { power, time, expired, outsideBatch, ranks,
+          signature: `${power}:${time}:${expired}:${compatible}:${ranks.size}:${hash >>> 0}` };
+      });
+      const signature = [this.maxSpanMs, ...thresholds.map((entry) => entry.signature)].join("|");
+      const key = `${from}-${to}`;
+      const cached = store.average?.version === this.averageVersion && store.average.method === this.averageMethod
+        ? store.average.ranges?.[key] : null;
+      const reusable = cached?.signature === signature && cached.values && typeof cached.values === "object";
+      const average = reusable ? cached : {
+        version: this.averageVersion, method: this.averageMethod, signature, from, to, values: {},
+      };
+      const requested = new Set(kingdomIds);
+      const byKingdom = new Map();
+      if (!reusable) {
+        for (const id of ids) {
+          const chart = this.summarizeKingdom(id, thresholds);
+          average.values[id] = chart.average;
+          if (requested.has(id)) byKingdom.set(id, chart);
+        }
+        if (hasAnyCache) this.persistAverage(key, average);
+      }
+      const charts = kingdomIds.map((id) => byKingdom.get(id) || this.summarizeKingdom(id, thresholds));
+      return { average, charts, steps, hasAnyCache };
     }
 
     persistAverage(key, result) {
       try {
         // Add derived metadata to the original JSON without rewriting rows, formats, or dates.
-        const raw = window.localStorage.getItem(this.config.cacheStorageKey);
+        const raw = this.readRawStore();
         if (!raw) return;
         const stored = JSON.parse(raw);
         if (!stored || !stored.items || typeof stored.items !== "object") return;
-        const ranges = stored.average?.version === 1 ? { ...stored.average.ranges } : {};
+        const ranges = stored.average?.version === this.averageVersion && stored.average?.method === this.averageMethod
+          ? { ...stored.average.ranges }
+          : {};
         delete ranges[key];
         ranges[key] = result;
         const keys = Object.keys(ranges);
         while (keys.length > 8) delete ranges[keys.shift()];
-        stored.average = { version: 1, unit: "M", method: "band-midpoint-weighted", ranges };
-        window.localStorage.setItem(this.config.cacheStorageKey, JSON.stringify(stored));
+        stored.average = { version: this.averageVersion, unit: "M", method: this.averageMethod, ranges };
+        if (this.livePointer && window.localStorage.getItem(this.config.cacheStorageKey) === this.livePointer) this.liveRaw = JSON.stringify(stored);
+        else window.localStorage.setItem(this.config.cacheStorageKey, JSON.stringify(stored));
       } catch (error) {
         // Average persistence must never evict source caches, even when storage is full.
         console.warn("average cache persistence skipped", error);
@@ -1292,12 +1744,14 @@
     }
 
     isAvailable(cache, requestPlan) {
-      if (!cache || typeof cache !== "object" || !cache.requestPlan) return false;
+      const time = this.cacheTimestamp(cache);
+      const age = Date.now() - time;
+      return time > 0 && age >= 0 && age < this.config.cacheValidMs &&
+        Array.isArray(cache.kingdomList) && cache.kingdomList.length > 0 && this.matchesPlan(cache, requestPlan);
+    }
 
-      const requestedAt = Date.parse(cache.requestedAt || "");
-      if (!Number.isFinite(requestedAt)) return false;
-      if (Date.now() - requestedAt >= this.config.cacheValidMs) return false;
-
+    matchesPlan(cache, requestPlan) {
+      if (!cache?.requestPlan) return false;
       return (
         Number(cache.requestPlan.power) === Number(requestPlan.power) &&
         Number(cache.requestPlan.num) === Number(requestPlan.num) &&
@@ -1307,6 +1761,33 @@
         String(cache.requestPlan.method) === String(requestPlan.method)
       );
     }
+  }
+
+  class KingdomBlockCache extends CacheStore {
+    constructor(config, snapshot) {
+      super(config);
+      this.historical = true;
+      this.memory = JSON.parse(JSON.stringify(snapshot));
+      for (const cache of Object.values(this.memory.items || {})) {
+        if (cache.kingdomRowFormat === "tuple-v1") {
+          cache.kingdomList = cache.kingdomList.map(([kingdomId, rank, num, status]) => ({ kingdomId, rank, num, status }));
+          delete cache.kingdomRowFormat;
+        }
+      }
+    }
+    readStore() { return JSON.parse(JSON.stringify(this.memory)); }
+    readLegacyCookie() { return null; }
+    persistAverage(key, result) {
+      const ranges = this.memory.average?.version === this.averageVersion && this.memory.average?.method === this.averageMethod
+        ? { ...this.memory.average.ranges, [key]: result }
+        : { [key]: result };
+      while (Object.keys(ranges).length > 8) delete ranges[Object.keys(ranges)[0]];
+      this.memory.average = { version: this.averageVersion, unit: "M", method: this.averageMethod, ranges };
+    }
+    isAvailable(cache, plan) { return this.matchesPlan(cache, plan); }
+    writeBatch() { throw new Error("Historical blocks are read-only"); }
+    write() { throw new Error("Historical blocks are read-only"); }
+    writeStore() { throw new Error("Historical blocks are read-only"); }
   }
 
   class SavedKingdomListStore {
@@ -1356,56 +1837,112 @@
   }
 
   class MigrationApi {
-    constructor(config) {
+    constructor(config, t) {
       this.config = config;
+      this.t = t;
+      this.nextRequestAt = 0;
     }
 
     buildRequestPlan(power) {
-      return {
-        power,
-        num: this.config.api.defaults.num,
-        status: this.config.api.defaults.status,
-        order: this.config.api.defaults.order,
-        url: this.config.api.url,
-        method: this.config.api.method,
+      const { defaults, url, method } = this.config.api;
+      return { power, ...defaults, url, method };
+    }
+
+    // Reject the whole result, including partial malformed lists. Otherwise a
+    // discarded row looks like a genuine gap to every subsequent comparison.
+    validateResponse(response) {
+      if (!response || typeof response !== "object" || ![0, "0"].includes(response.code)) {
+        throw new Error(response?.msg || this.t("fetchInvalidResponse"));
+      }
+      if (!Array.isArray(response.data) || !response.data.length) throw new Error(this.t("fetchInvalidResponse"));
+      const integer = (value, min, max) => {
+        if (typeof value === "string" && /^\d+$/.test(value)) value = Number(value);
+        if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(this.t("fetchInvalidKingdom"));
+        return value;
       };
+      const seen = new Set();
+      return response.data.map((row) => {
+        const kingdomId = integer(row?.kingdom_id ?? row?.kingdomId ?? row?.id, 1, Number.MAX_SAFE_INTEGER);
+        if (seen.has(kingdomId)) throw new Error(this.t("fetchInvalidKingdom"));
+        seen.add(kingdomId);
+        return {
+          kingdomId,
+          rank: integer(row.rank, 0, 50),
+          num: integer(row.num ?? row.scroll ?? row.scrolls, 1, 90),
+          status: integer(row.status, 0, 4),
+        };
+      });
     }
 
-    async fetchKingdomList(power) {
-      if (!window.axios) {
-        throw new Error("axios failed to load. Please check your network connection.");
-      }
-
-      const response = await window.axios({
-        url: this.config.api.url,
-        method: this.config.api.method,
-        headers: {
-          "Content-Type": "application/json",
-        },
-        data: {
-          power,
-          num: this.config.api.defaults.num,
-          status: this.config.api.defaults.status,
-          order: this.config.api.defaults.order,
-        },
-      }).then((res) => res.data);
-
-      if (response && typeof response === "object" && Number(response.code) !== 0) {
-        throw new Error(response.msg || `API error (code=${response.code})`);
-      }
-
-      return this.extractList(response);
+    async wait(ms, signal) {
+      signal.throwIfAborted();
+      if (ms <= 0) return;
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          signal.removeEventListener("abort", abort);
+          resolve();
+        }, ms);
+        const abort = () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        };
+        signal.addEventListener("abort", abort, { once: true });
+      });
     }
 
-    extractList(responseJson) {
-      if (Array.isArray(responseJson)) return responseJson;
-      if (responseJson && typeof responseJson === "object") {
-        if (Array.isArray(responseJson.data)) return responseJson.data;
-        if (Array.isArray(responseJson.items)) return responseJson.items;
-        if (Array.isArray(responseJson.list)) return responseJson.list;
-        if (Array.isArray(responseJson.results)) return responseJson.results;
+    async fetchKingdomList(power, signal, onRetry) {
+      if (!window.axios) throw new Error("Axios failed to load. Please check your network connection.");
+      const { url, method, ...data } = this.buildRequestPlan(power);
+      for (let attempt = 0; ; attempt += 1) {
+        await this.wait(this.nextRequestAt - Date.now(), signal);
+        signal.throwIfAborted();
+        this.nextRequestAt = Date.now() + 250;
+        try {
+          const response = await window.axios({
+            url, method, headers: { "Content-Type": "application/json" },
+            data, timeout: 20000, signal,
+          });
+          return this.validateResponse(response.data);
+        } catch (error) {
+          const status = error.response?.status;
+          const transient = [408, 429].includes(status) || status >= 500 ||
+            ["ERR_NETWORK", "ECONNABORTED", "ETIMEDOUT"].includes(error.code);
+          if (signal.aborted || !transient || window.location.protocol === "file:") throw error;
+          const retryAfter = error.response?.headers?.["retry-after"];
+          const requestedDelay = /^\d+$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now();
+          const delay = Math.max(1000 * (2 ** attempt), requestedDelay || 0);
+          this.nextRequestAt = Date.now() + delay;
+          if (attempt >= 2 || delay > 30000) throw error;
+          onRetry(attempt + 1);
+        }
       }
-      return [];
+    }
+
+    async collect(batch, previous, signal, onProgress) {
+      const { batchId, powers, snapshots } = batch;
+      for (let i = snapshots.length; i < powers.length; i += 1) {
+        const power = powers[i];
+        onProgress(power, i);
+        const kingdomList = await this.fetchKingdomList(power, signal, (attempt) => onProgress(power, i, attempt));
+        signal.throwIfAborted();
+        const now = Date.now();
+        const reference = snapshots[0]?.kingdomList;
+        const oldSize = previous[i]?.kingdomList?.length || 0;
+        if (kingdomList.length <= 0.8 * oldSize) throw new Error(this.t("fetchKingdomDrop"));
+        if (reference) {
+          const ids = new Set(kingdomList.map((row) => row.kingdomId));
+          const common = reference.reduce((sum, row) => sum + Number(ids.has(row.kingdomId)), 0);
+          if (common <= 0.8 * Math.max(reference.length, ids.size)) throw new Error(this.t("fetchKingdomDrop"));
+          if (now - Date.parse(snapshots[0].requestedAt) >= this.config.maxSnapshotSpanMs) {
+            snapshots.length = 0;
+            throw new Error(this.t("fetchExpired"));
+          }
+        }
+        snapshots.push({
+          batchId, requestedAt: new Date(now).toISOString(), requestPlan: this.buildRequestPlan(power),
+          requestPayload: { power, ...this.config.api.defaults }, kingdomList,
+        });
+      }
     }
   }
 
@@ -1497,11 +2034,19 @@
     }
 
     normalizeRow(row) {
+      const source = Array.isArray(row)
+        ? { kingdomId: row[0], rank: row[1], num: row[2], status: row[3] }
+        : row;
+      const rankValue = source && typeof source === "object" && Object.prototype.hasOwnProperty.call(source, "rank")
+        ? source.rank
+        : undefined;
+      const rank = this.readBoundedInteger(rankValue, 0, 50);
+      if (rank === null) return null;
       const normalized = {
-        kingdomId: this.readNumber(row, ["kingdom_id", "kingdomId", "id"], NaN),
-        rank: this.readNumber(row, ["rank"], 0),
-        num: this.readNumber(row, ["num", "scroll", "scrolls"], 0),
-        status: this.readNumber(row, ["status"], 0),
+        kingdomId: this.readNumber(source, ["kingdom_id", "kingdomId", "id"], NaN),
+        rank,
+        num: this.readNumber(source, ["num", "scroll", "scrolls"], 0),
+        status: this.readNumber(source, ["status"], 0),
       };
       normalized.searchText = this.buildSearchText(normalized);
       return normalized;
@@ -1513,7 +2058,7 @@
 
       for (const row of list) {
         const normalized = this.normalizeRow(row);
-        if (!Number.isFinite(normalized.kingdomId)) continue;
+        if (!normalized || !Number.isFinite(normalized.kingdomId)) continue;
         map.set(normalized.kingdomId, normalized);
       }
 
@@ -1636,6 +2181,14 @@
       return fallback;
     }
 
+    readBoundedInteger(value, min, max) {
+      if ((typeof value !== "number" && typeof value !== "string") ||
+        (typeof value === "string" && value.trim() === "")) return null;
+      const number = Number(value);
+      if (!Number.isInteger(number) || number < min || number > max) return null;
+      return number;
+    }
+
     readOptionalNumber(value) {
       if (value === "") return null;
       const parsed = Number(value);
@@ -1650,8 +2203,12 @@
       this.i18n = new I18nManager(config, this.dom);
       this.themeManager = new ThemeManager(config, this.dom);
       this.cacheStore = new CacheStore(config);
+      this.liveCacheStore = this.cacheStore;
+      this.blockStore = typeof window.KingdomBlockStore === "function" ? new window.KingdomBlockStore() : null;
       this.savedKingdomLists = new SavedKingdomListStore(config);
-      this.api = new MigrationApi(config);
+      this.api = new MigrationApi(config, (key, vars) => this.t(key, vars));
+      this.pendingFetch = null;
+      this.fetchController = null;
       this.ocr = new OcrManager(config);
       this.filter = new KingdomFilter(config);
       this.state = {
@@ -1680,26 +2237,49 @@
         rankChartInputTimer: null,
         rankChartPowerDomain: null,
         rankChartPowerSelection: null,
+        settingsPanel: "blocks", blockRecords: [], activeBlock: null,
+        blockBusy: false, blockLoading: false, blockNotice: "", blockLoadToken: 0,
       };
+      this.rankChartDownloadUrls = [];
     }
 
-    boot() {
+    async boot() {
+      let unavailable = false;
+      try {
+        await this.liveCacheStore.restoreLiveSnapshot();
+      } catch (error) {
+        console.warn("Could not restore the live snapshot", error);
+        unavailable = true;
+      }
       this.i18n.init(() => this.handleLanguageChange());
       this.themeManager.init();
-      this.cacheStore.updateAverage();
+      if (!new URLSearchParams(location.search).has("block")) this.cacheStore.updateAverage();
       this.initPowerOptions();
       this.initFilterOptions();
       this.initStatusFilterUi();
       this.renderSavedKingdomLists();
+      this.renderKingdomHistory();
       this.bindEvents();
+      this.preferencesQuery = window.matchMedia("(max-width: 1023px)");
+      const placePreferences = () => {
+        (this.preferencesQuery.matches ? this.dom.settingsPreferences : this.dom.headerPreferencesSlot).appendChild(this.dom.headerPreferences);
+        this.renderRankChartPowerTicks();
+        this.showSettingsPanel(this.state.settingsPanel);
+      };
+      this.preferencesQuery.addEventListener("change", placePreferences);
+      placePreferences();
       this.setCacheInfo(this.t("cacheUnused"));
       this.renderRuntimeNotice();
       this.updateRankChartActionButtonLabels();
       this.updateOcrControls();
       this.updateScrollTopButtonVisibility();
-      this.restoreFromCacheOnLoad();
+      if (!new URLSearchParams(location.search).has("block")) this.restoreFromCacheOnLoad();
       this.syncPageFromUrl();
-      this.dom.rankChartCacheOptions.open = this.readCachedPowerValues().length === 0;
+      this.refreshKingdomBlockList();
+      if (unavailable) this.setStatus(this.t("liveStorageUnavailable"), true);
+      this.dom.rankChartCacheOptions.open = false;
+      this.updateKingdomDataState();
+      this.updateRankChartActionButtonsDisabledState();
     }
 
     t(key, vars = {}) {
@@ -1711,11 +2291,15 @@
       this.config.unknownStatusLabel = this.t("unknownStatus");
       this.config.listSortLocale = this.i18n.currentLanguage();
       this.i18n.applyStaticTexts();
+      if (this.dom.rankChartDownloadLinks) this.dom.rankChartDownloadLinks.setAttribute("aria-label", this.t("rankChartExportDownloads"));
       this.updateRankChartActionButtonLabels();
+      this.updateKingdomBlockUI();
+      this.refreshKingdomBlockList();
       this.initPowerOptions();
       this.initFilterOptions();
       this.initStatusFilterUi();
       this.renderSavedKingdomLists(this.dom.savedKingdomListSelect.value);
+      this.renderKingdomHistory();
       if (this.state.kingdomList.length > 0) {
         this.rerender();
       } else {
@@ -1728,6 +2312,8 @@
         });
       }
       this.renderRuntimeNotice();
+      this.updateKingdomDataState();
+      this.renderRankChartPowerOptions([...this.dom.rankChartPowerList.selectedOptions].map((option) => Number(option.value)));
       if (!this.dom.rankChartPage.hidden && this.state.rankChartSourceResult) {
         this.handleRenderRankChart();
       }
@@ -1735,8 +2321,28 @@
 
     initPowerOptions() {
       this.refreshPowerOptions();
-      if (!this.dom.powerSelect.value.trim()) {
+      const savedPower = this.readSavedPowerInput();
+      if (savedPower !== null) {
+        this.dom.powerSelect.value = savedPower;
+      } else if (!this.dom.powerSelect.value.trim()) {
         this.dom.powerSelect.value = formatPowerInputValue(100);
+      }
+    }
+
+    readSavedPowerInput() {
+      try {
+        return window.localStorage.getItem(this.config.powerInputStorageKey);
+      } catch (error) {
+        return null;
+      }
+    }
+
+    savePowerInput() {
+      if (this.state.activeBlock) return;
+      try {
+        window.localStorage.setItem(this.config.powerInputStorageKey, this.dom.powerSelect.value);
+      } catch (error) {
+        // Browser storage can be disabled or full; the input remains usable for this session.
       }
     }
 
@@ -1764,9 +2370,8 @@
       this.dom.powerCandidateSelect.value = "";
     }
 
-    readCachedPowerValues() {
+    readCachedPowerValues(store = this.cacheStore.readStore()) {
       const values = [];
-      const store = this.cacheStore.readStore();
       for (const key of Object.keys(store.items || {})) {
         const value = Number(key);
         if (!Number.isFinite(value) || value <= 0) continue;
@@ -1834,8 +2439,37 @@
     }
 
     bindEvents() {
+      this.dom.kingdomBlockSelect.addEventListener("change", () => this.selectKingdomBlock(this.dom.kingdomBlockSelect.value));
+      this.dom.kingdomBlockName.addEventListener("keydown", (event) => {
+        if (event.key === "Tab" && !event.shiftKey && !this.dom.kingdomBlockName.value.trim()) {
+          this.dom.kingdomBlockName.value = this.defaultKingdomBlockName();
+        }
+      });
+      this.dom.saveKingdomBlockButton.addEventListener("click", () => this.handleSaveKingdomBlock());
+      this.dom.deleteKingdomBlockButton.addEventListener("click", () => this.handleDeleteKingdomBlock());
+      this.dom.returnLiveCacheButton.addEventListener("click", () => this.selectKingdomBlock(""));
+      for (const button of this.dom.settingsTabButtons) {
+        button.addEventListener("click", () => this.showSettingsPanel(button.dataset.settingsPanel));
+        button.addEventListener("keydown", (event) => {
+          const buttons = this.dom.settingsTabButtons.filter((button) => !button.hidden);
+          let index = buttons.indexOf(button);
+          const rtl = document.documentElement.dir === "rtl";
+          if (event.key === "ArrowRight") index += rtl ? -1 : 1;
+          else if (event.key === "ArrowLeft") index += rtl ? 1 : -1;
+          else if (event.key === "Home") index = 0;
+          else if (event.key === "End") index = buttons.length - 1;
+          else return;
+          event.preventDefault();
+          const next = buttons[(index + buttons.length) % buttons.length];
+          this.showSettingsPanel(next.dataset.settingsPanel);
+          next.focus({ preventScroll: true });
+        });
+      }
       this.dom.fetchButton.addEventListener("click", () => this.handleFetch(false));
       this.dom.refetchButton.addEventListener("click", () => this.handleFetch(true));
+      this.dom.cancelFetchButton.addEventListener("click", () => this.fetchController?.abort());
+      this.dom.resumeFetchButton.addEventListener("click", () => this.resumeFetch());
+      this.dom.powerSelect.addEventListener("input", () => this.savePowerInput());
       this.dom.powerSelect.addEventListener("change", () => this.handlePowerChange());
       this.dom.powerCandidateSelect.addEventListener("change", () => this.handlePowerCandidateSelect());
       this.dom.searchInput.addEventListener("input", () => this.handleFilterInput());
@@ -1844,6 +2478,57 @@
       this.dom.kingdomRangeListInput.addEventListener("input", () => {
         this.updateSearchSelectionUrl();
         this.handleFilterInput();
+      });
+      this.dom.kingdomRangeListInput.addEventListener("change", () => this.rememberKingdomHistory(this.dom.kingdomRangeListInput.value));
+      this.dom.kingdomRangeListInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !event.isComposing) this.rememberKingdomHistory(this.dom.kingdomRangeListInput.value);
+      });
+      this.dom.kingdomHistoryList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-kingdom-history-value]");
+        if (!button) return;
+        this.dom.kingdomRangeListInput.value = button.dataset.kingdomHistoryValue;
+        this.rememberKingdomHistory(button.dataset.kingdomHistoryValue);
+        this.updateSearchSelectionUrl();
+        this.handleFilterInput();
+        this.dom.kingdomHistory.open = false;
+      });
+      this.dom.clearKingdomHistoryButton.addEventListener("click", () => {
+        try { window.localStorage.removeItem(this.config.kingdomHistoryStorageKey); } catch (error) { /* Storage is optional. */ }
+        this.renderKingdomHistory();
+      });
+      this.dom.rankKingdomHistoryList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-kingdom-history-value]");
+        if (!button) return;
+        const kingdomIds = parseKingdomIdsInput(button.dataset.kingdomHistoryValue);
+        if (!kingdomIds.length) return;
+        this.setRankChartKingdomSelection({ kingdomIds, hiddenKingdomIds: [] });
+        this.handleRenderRankChart();
+        this.dom.rankKingdomHistory.open = false;
+      });
+      const histories = [this.dom.kingdomHistory, this.dom.rankKingdomHistory];
+      for (const details of histories) {
+        details.addEventListener("toggle", () => {
+          details.querySelector("summary").setAttribute("aria-expanded", String(details.open));
+          if (details.open) {
+            for (const other of histories) if (other !== details) other.open = false;
+            this.positionKingdomHistory(details);
+          }
+        });
+      }
+      document.addEventListener("pointerdown", (event) => {
+        for (const details of histories) if (details.open && !details.contains(event.target)) details.open = false;
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape") return;
+        for (const details of histories) {
+          if (!details.open) continue;
+          details.open = false;
+          details.querySelector("summary").focus({ preventScroll: true });
+          event.preventDefault();
+        }
+      });
+      window.addEventListener("resize", () => {
+        for (const details of histories) this.positionKingdomHistory(details);
       });
       this.dom.saveKingdomListButton.addEventListener("click", () => this.handleSaveKingdomList());
       this.dom.loadKingdomListButton.addEventListener("click", () => this.handleLoadKingdomList());
@@ -1875,6 +2560,12 @@
         slider.addEventListener("change", () => this.handleRenderRankChart({ preview: true }));
         slider.addEventListener("keydown", (event) => this.handleRankChartPowerSliderKeydown(event, index));
       }
+      for (const button of this.dom.rankChartPowerStepButtons) {
+        button.addEventListener("click", () => this.handleRankChartPowerStep(
+          button.dataset.powerBound,
+          button.dataset.powerDirection === "next" ? 1 : -1,
+        ));
+      }
       for (const input of [this.dom.rankChartPowerMinValue, this.dom.rankChartPowerMaxValue]) {
         input.addEventListener("input", () => {
           window.clearTimeout(this.state.rankChartInputTimer);
@@ -1895,12 +2586,28 @@
         const [min, max] = this.state.rankChartPowerSelection.map((value) => this.rankChartPowerPosition(value));
         this.handleRankChartPowerSlider(Math.abs(position - min) <= Math.abs(position - max) ? 0 : 1, position);
       });
+      const outsideSettings = (target) => !this.dom.rankChartCacheOptions.contains(target) &&
+        !this.dom.openDataSettingsButton.contains(target) && !this.dom.retryKingdomDataButton.contains(target);
       document.addEventListener("click", (event) => {
-        if (!this.dom.rankChartCacheOptions.contains(event.target)) this.dom.rankChartCacheOptions.open = false;
+        if (outsideSettings(event.target)) this.dom.rankChartCacheOptions.open = false;
       });
       document.addEventListener("focusin", (event) => {
-        if (!this.dom.rankChartCacheOptions.contains(event.target)) this.dom.rankChartCacheOptions.open = false;
+        if (outsideSettings(event.target)) this.dom.rankChartCacheOptions.open = false;
       });
+      this.dom.rankChartCacheOptions.addEventListener("toggle", () => {
+        const open = this.dom.rankChartCacheOptions.open;
+        document.documentElement.classList.toggle("is-data-settings-open", open);
+        this.dom.rankChartCacheOptionsSummary.setAttribute("aria-expanded", String(open));
+        if (open) this.dom.kingdomBlockName.placeholder = this.defaultKingdomBlockName();
+        if (open && this.dom.headerHelpPanel.matches(":popover-open")) this.dom.headerHelpPanel.hidePopover();
+      });
+      this.dom.headerHelpPanel.addEventListener("beforetoggle", (event) => {
+        if (event.newState === "open") this.positionHeaderHelp();
+      });
+      this.dom.headerHelpPanel.addEventListener("toggle", () => {
+        this.dom.headerInfoButton.setAttribute("aria-expanded", String(this.dom.headerHelpPanel.matches(":popover-open")));
+      });
+      window.addEventListener("resize", () => this.positionHeaderHelp());
       this.dom.rankChartCacheOptions.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
           this.dom.rankChartCacheOptions.open = false;
@@ -1915,16 +2622,35 @@
       this.rankChartResizeObserver = new ResizeObserver(() => {
         if (this.dom.rankChartPage.hidden || this.state.exportingRankChartsImage || !window.MigrationHeatmap.isHeatmap(this.state.rankChartType)) return;
         const canvas = this.dom.rankChartCanvasList.querySelector("canvas");
-        const width = Math.max(900, this.dom.rankChartCanvasList.clientWidth - 2);
+        const width = this.heatmapDisplayWidth();
         if (canvas && Math.abs(parseFloat(canvas.style.width) - width) >= 1 && this.state.rankChartLastResult?.charts.length) {
           this.renderRankChart(this.state.rankChartLastResult);
         }
       });
       this.rankChartResizeObserver.observe(this.dom.rankChartCanvasList);
+      this.rankChartPowerResizeObserver = new ResizeObserver(() => this.renderRankChartPowerTicks());
+      this.rankChartPowerResizeObserver.observe(this.dom.rankChartPowerSlider);
       this.dom.rankChartPowerList.addEventListener("change", () => {
         this.dom.rankChartPowerRangeInput.value = "";
         this.handleRenderRankChart({ preview: true });
       });
+      this.dom.cachedPowerRefreshList.addEventListener("change", () => this.updateCachedPowerSelectionUI());
+      this.dom.cachedPowerRefreshList.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-refresh-cached-power]");
+        if (button) this.refreshCachedPowers([Number(button.dataset.refreshCachedPower)]);
+      });
+      this.dom.selectAllCachedPowersButton.addEventListener("click", () => this.checkCachedPowers(this.readCachedPowerValues()));
+      this.dom.selectSearchPowersButton.addEventListener("click", () => {
+        const requested = new Set(parsePowerRangeInput(this.dom.powerSelect.value) || []);
+        const matching = this.readCachedPowerValues().filter((power) => requested.has(power));
+        if (!matching.length) {
+          this.setCacheRefreshStatus(this.t("cachedPowerNoSearchMatch"), true);
+          return;
+        }
+        this.checkCachedPowers(matching);
+        this.setCacheRefreshStatus("");
+      });
+      this.dom.clearCachedPowersButton.addEventListener("click", () => this.checkCachedPowers([]));
       this.dom.refreshRankChartCacheButton.addEventListener("click", () => this.handleRefreshRankChartSelectedCache());
       this.dom.rankChartKingdomToggles.addEventListener("click", (event) => {
         const button = event.target.closest("button[data-rank-chart-kingdom]");
@@ -1932,6 +2658,8 @@
         const remove = event.target.closest("button[data-remove-rank-chart-kingdom]");
         if (remove) this.handleRemoveRankChartKingdom(Number(remove.dataset.removeRankChartKingdom));
       });
+      this.dom.rankChartAllOnButton.addEventListener("click", () => this.handleSetAllRankChartKingdomVisibility(true));
+      this.dom.rankChartAllOffButton.addEventListener("click", () => this.handleSetAllRankChartKingdomVisibility(false));
       this.dom.rankChartKingdomField.addEventListener("click", (event) => {
         if (event.target === this.dom.rankChartKingdomField) this.dom.rankChartKingdomEntryInput.focus();
       });
@@ -1957,6 +2685,14 @@
         tab.addEventListener("click", () => this.handleSelectRankChartType(tab.dataset.chartType));
         tab.addEventListener("keydown", (event) => this.handleRankChartTabKeydown(event));
       }
+      this.dom.openDataSettingsButton.addEventListener("click", () => this.openDataSettings());
+      this.dom.retryKingdomDataButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.dom.rankChartCacheOptions.open = false;
+        if (this.pendingFetch && !this.pendingFetch.refresh) this.resumeFetch();
+        else if (parsePowerRangeInput(this.dom.powerSelect.value)) this.handleFetch(false);
+        else this.openDataSettings();
+      });
       this.dom.rankChartSortSelect.addEventListener("change", () => {
         if (this.state.exportingRankChartsImage || this.state.busy) return;
         this.state.rankChartSort = this.dom.rankChartSortSelect.value;
@@ -1970,7 +2706,10 @@
       });
       this.dom.exportRankChartsImageButton.addEventListener("click", () => this.handleExportRankChartsImage());
       this.dom.scrollTopButton.addEventListener("click", () => this.handleScrollTop());
-      window.addEventListener("scroll", () => this.updateScrollTopButtonVisibility(), { passive: true });
+      window.addEventListener("scroll", () => {
+        this.updateScrollTopButtonVisibility();
+        if (window.scrollY === 0) this.dom.rankChartPage.style.minHeight = "";
+      }, { passive: true });
       window.addEventListener("popstate", () => this.syncPageFromUrl());
       for (const button of this.dom.sortButtons) {
         button.addEventListener("click", () => this.handleSortChange(button.dataset.sortKey || ""));
@@ -2108,6 +2847,7 @@
       }
 
       this.dom.kingdomRangeListInput.value = this.state.ocrCandidateKingdoms.join(" ");
+      this.rememberKingdomHistory(this.dom.kingdomRangeListInput.value);
       this.updateSearchSelectionUrl();
       this.state.currentPage = 1;
       this.rerender();
@@ -2173,15 +2913,78 @@
     applySavedKingdomListToInput(item) {
       if (!item) return;
       this.dom.kingdomRangeListInput.value = item.value;
+      this.rememberKingdomHistory(item.value);
       this.updateSearchSelectionUrl();
       this.state.currentPage = 1;
       this.rerender();
     }
 
+    readKingdomHistory() {
+      try {
+        const items = JSON.parse(window.localStorage.getItem(this.config.kingdomHistoryStorageKey) || "[]");
+        return Array.isArray(items) ? items.filter((item) => typeof item?.value === "string" && item.value).slice(0, 10) : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    rememberKingdomHistory(raw) {
+      const value = String(raw || "").trim().replace(/\s+/g, " ");
+      if (value.length > 4000 || !/^\d+(?:[-~～〜]\d+)?(?:[,\s]+\d+(?:[-~～〜]\d+)?)*$/.test(value)) return;
+      const items = this.readKingdomHistory().filter((item) => item.value !== value);
+      items.unshift({ value, updatedAt: new Date().toISOString() });
+      try {
+        window.localStorage.setItem(this.config.kingdomHistoryStorageKey, JSON.stringify(items.slice(0, 10)));
+      } catch (error) {
+        return;
+      }
+      this.renderKingdomHistory();
+    }
+
+    renderKingdomHistory() {
+      const items = this.readKingdomHistory();
+      this.dom.kingdomHistoryList.replaceChildren();
+      this.dom.rankKingdomHistoryList.replaceChildren();
+      this.dom.clearKingdomHistoryButton.disabled = items.length === 0;
+      let rankingItems = 0;
+      items.forEach((item) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "kingdom-history-item";
+        button.dataset.kingdomHistoryValue = item.value;
+        const value = document.createElement("span");
+        value.textContent = item.value;
+        const date = document.createElement("small");
+        date.textContent = this.formatDateTime(item.updatedAt);
+        button.append(value, date);
+        this.dom.kingdomHistoryList.appendChild(button);
+        if (parseKingdomIdsInput(item.value).length) {
+          const rankingButton = button.cloneNode(true);
+          this.dom.rankKingdomHistoryList.appendChild(rankingButton);
+          rankingItems += 1;
+        }
+      });
+      if (!items.length) this.dom.kingdomHistoryList.textContent = this.t("kingdomHistoryEmpty");
+      if (!rankingItems) this.dom.rankKingdomHistoryList.textContent = this.t("kingdomHistoryEmpty");
+      for (const details of [this.dom.kingdomHistory, this.dom.rankKingdomHistory]) this.positionKingdomHistory(details);
+    }
+
+    positionKingdomHistory(details) {
+      if (!details.open) return;
+      const row = details.parentElement.getBoundingClientRect();
+      const panel = details.querySelector(".kingdom-history-panel");
+      const below = Math.max(0, window.innerHeight - row.bottom - 8);
+      const above = Math.max(0, row.top - 8);
+      const opensUp = below < Math.min(panel.scrollHeight, window.innerHeight * 0.6) && above > below;
+      details.classList.toggle("opens-up", opensUp);
+      panel.style.maxHeight = `${Math.max(48, Math.floor(opensUp ? above : below))}px`;
+    }
+
     navigateToRankChartPage() {
       this.syncFiltersFromUI();
       const current = this.readRankChartUrlParams();
-      const powerSpec = (parsePowerRangeInput(current.powerSpec)?.length > 1 ? current.powerSpec : "") || this.buildRankChartPowerSpecFromSearch();
+      const powerSpec = (parsePowerRangeInput(current.powerSpec)?.length > 1 || parsePowerRangeEndpoints(current.powerSpec)
+        ? current.powerSpec : "") || this.buildRankChartPowerSpecFromSearch();
       const kingdomSpec = parseRankChartKingdomSelection(current.kingdomSpec).kingdomIds.length
         ? current.kingdomSpec : this.buildRankChartKingdomSpecFromSearch();
       const url = new URL(window.location.href);
@@ -2201,7 +3004,7 @@
     buildRankChartPowerSpecFromSearch() {
       const rawPower = this.dom.powerSelect.value.trim();
       const rangePowers = parsePowerRangeInput(rawPower);
-      if (rangePowers && rangePowers.length > 1) return rawPower;
+      if ((rangePowers && rangePowers.length > 1) || parsePowerRangeEndpoints(rawPower)) return rawPower;
 
       const cachedPowers = this.readCachedPowerValues().sort((a, b) => a - b);
       if (cachedPowers.length > 1) {
@@ -2276,17 +3079,19 @@
       this.renderRankChartPowerOptions(parsePowerRangeInput(params.powerSpec) || []);
       this.updateRankChartTabs();
       this.rerender();
+      this.updateKingdomDataState();
     }
 
     showRankChartPage() {
       this.updateAppViewSwitch(true);
       this.renderRankChartPowerOptions();
       document.body.classList.add("is-ranking-view");
+      this.dom.rankChartPage.style.minHeight = "";
       this.dom.mainSearchPage.hidden = false;
       this.dom.searchContent.hidden = true;
       this.dom.rankChartPage.hidden = false;
       if (this.readCachedPowerValues().length === 0) {
-        this.setRankChartStatus(this.t("rankChartNoCachedPowers"), true);
+        this.setRankChartStatus("");
       } else if (!this.dom.rankChartStatus.textContent) {
         this.setRankChartStatus("");
       }
@@ -2299,6 +3104,7 @@
       this.dom.rankChartPage.hidden = true;
       this.dom.mainSearchPage.hidden = false;
       this.dom.searchContent.hidden = false;
+      this.updateKingdomDataState();
       this.updateScrollTopButtonVisibility();
     }
 
@@ -2323,6 +3129,20 @@
     }
 
     syncPageFromUrl() {
+      if (this.state.exportingImage || this.state.exportingRankChartsImage) {
+        this.state.pendingPageSync = true;
+        return;
+      }
+      this.state.pendingPageSync = false;
+      const block = new URLSearchParams(location.search).get("block") || "";
+      if (block !== (this.state.activeBlock?.id || "")) {
+        this.selectKingdomBlock(block, { fromUrl: true });
+        return;
+      }
+      this.syncPageForCurrentSource();
+    }
+
+    syncPageForCurrentSource() {
       if (this.isRankingPath()) {
         this.restoreRankChartFromUrl();
         return;
@@ -2338,16 +3158,82 @@
 
     renderRankChartPowerOptions(selectedPowers = []) {
       const selected = new Set(selectedPowers.map((value) => String(value)));
-      const values = this.readCachedPowerValues().sort((a, b) => a - b);
-      this.dom.rankChartPowerList.innerHTML = "";
+      const store = this.cacheStore.readStore();
+      const values = this.readCachedPowerValues(store).sort((a, b) => a - b);
+      this.dom.rankChartPowerList.replaceChildren();
       for (const value of values) {
         const option = document.createElement("option");
         option.value = String(value);
-        option.textContent = this.buildCachedPowerOptionLabel(value);
+        option.textContent = this.buildCachedPowerOptionLabel(value, store);
         option.selected = selected.has(String(value));
         this.dom.rankChartPowerList.appendChild(option);
       }
+      this.renderCachedPowerRefreshOptions(values, store);
       this.syncRankChartPowerSlider();
+    }
+
+    renderCachedPowerRefreshOptions(values, store) {
+      const selected = new Set(this.checkedCacheRefreshPowers());
+      this.dom.cachedPowerRefreshList.replaceChildren();
+      for (const value of values) {
+        const row = document.createElement("div");
+        row.className = "cached-power-row";
+        const label = document.createElement("label");
+        label.className = "cached-power-check";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = String(value);
+        checkbox.checked = selected.has(value);
+        checkbox.disabled = Boolean(this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage);
+        const name = document.createElement("span");
+        name.textContent = this.buildCachedPowerOptionLabel(value, store);
+        label.append(checkbox, name);
+        const refresh = document.createElement("button");
+        refresh.type = "button";
+        refresh.className = "cached-power-refresh-one";
+        refresh.dataset.refreshCachedPower = String(value);
+        refresh.textContent = "↻";
+        refresh.setAttribute("aria-label", this.t("cachedPowerRefreshOne", { power: formatPowerLabel(value) }));
+        refresh.title = refresh.getAttribute("aria-label");
+        refresh.disabled = Boolean(this.state.busy || this.state.blockBusy || this.state.activeBlock);
+        row.append(label, refresh);
+        this.dom.cachedPowerRefreshList.appendChild(row);
+      }
+      this.updateCachedPowerSelectionUI();
+    }
+
+    checkedCacheRefreshPowers() {
+      return [...this.dom.cachedPowerRefreshList.querySelectorAll('input[type="checkbox"]:checked')]
+        .map((input) => Number(input.value)).filter((power) => Number.isFinite(power) && power > 0);
+    }
+
+    checkCachedPowers(powers) {
+      const selected = new Set(powers);
+      for (const checkbox of this.dom.cachedPowerRefreshList.querySelectorAll('input[type="checkbox"]')) {
+        checkbox.checked = selected.has(Number(checkbox.value));
+      }
+      this.updateCachedPowerSelectionUI();
+    }
+
+    updateCachedPowerSelectionUI() {
+      const count = this.checkedCacheRefreshPowers().length;
+      const busy = Boolean(this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage);
+      const hasCaches = Boolean(this.dom.cachedPowerRefreshList.childElementCount);
+      this.dom.cachedPowerSelectionCount.textContent = this.t("cachedPowerSelectionCount", { count });
+      this.dom.refreshRankChartCacheButton.disabled = busy || Boolean(this.state.activeBlock) || count === 0;
+      this.dom.selectAllCachedPowersButton.disabled = busy || !hasCaches;
+      this.dom.selectSearchPowersButton.disabled = busy || !hasCaches;
+      this.dom.clearCachedPowersButton.disabled = busy || count === 0;
+      for (const checkbox of this.dom.cachedPowerRefreshList.querySelectorAll('input[type="checkbox"]')) checkbox.disabled = busy;
+      for (const button of this.dom.cachedPowerRefreshList.querySelectorAll("button[data-refresh-cached-power]")) {
+        button.disabled = busy || Boolean(this.state.activeBlock);
+      }
+    }
+
+    setCacheRefreshStatus(message, error = false) {
+      this.dom.cachedPowerRefreshStatus.hidden = !message;
+      this.dom.cachedPowerRefreshStatus.textContent = message;
+      this.dom.cachedPowerRefreshStatus.classList.toggle("is-error", error);
     }
 
     rankChartPowerPosition(power) {
@@ -2367,12 +3253,14 @@
         this.dom.rankChartPowerMax.disabled = true;
         this.dom.rankChartPowerMinValue.disabled = true;
         this.dom.rankChartPowerMaxValue.disabled = true;
+        this.updateRankChartPowerStepButtonsDisabledState(true);
         return;
       }
       const min = cached[0];
       const max = cached[cached.length - 1];
       this.state.rankChartPowerDomain = { min, max, values: cached };
-      const selected = powers || parsePowerRangeInput(this.dom.rankChartPowerRangeInput.value);
+      const selected = powers || parsePowerRangeEndpoints(this.dom.rankChartPowerRangeInput.value) ||
+        parsePowerRangeInput(this.dom.rankChartPowerRangeInput.value);
       let low = selected?.length >= 2 ? Math.max(min, Math.min(max, selected[0])) : min;
       let high = selected?.length >= 2 ? Math.max(min, Math.min(max, selected[selected.length - 1])) : max;
       if (low >= high) { low = min; high = max; }
@@ -2408,6 +3296,54 @@
       this.dom.rankChartPowerRangeFill.style.left = `${left}%`;
       this.dom.rankChartPowerRangeFill.style.width = `${right - left}%`;
       this.renderRankChartPowerTicks();
+      this.updateRankChartPowerStepButtonsDisabledState(
+        this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage,
+      );
+    }
+
+    rankChartPowerStepTarget(bound, direction, selection = this.state.rankChartPowerSelection) {
+      const domain = this.state.rankChartPowerDomain;
+      if (!domain || !selection || domain.values.length < 2 || !["min", "max"].includes(bound) || ![-1, 1].includes(direction)) return null;
+      const selectionIndex = bound === "max" ? 1 : 0;
+      const otherIndex = selectionIndex === 0 ? 1 : 0;
+      const current = Number(selection[selectionIndex]);
+      const other = Number(selection[otherIndex]);
+      if (!Number.isFinite(current) || !Number.isFinite(other)) return null;
+      const candidates = domain.values.filter((value) => direction < 0 ? value < current : value > current)
+        .filter((value) => selectionIndex === 0 ? value < other : value > other);
+      if (candidates.length === 0) return null;
+      return direction < 0 ? candidates[candidates.length - 1] : candidates[0];
+    }
+
+    updateRankChartPowerStepButtonsDisabledState(forceDisabled = false) {
+      const disabled = Boolean(forceDisabled);
+      for (const button of this.dom.rankChartPowerStepButtons) {
+        const bound = button.dataset.powerBound === "max" ? "max" : "min";
+        const direction = button.dataset.powerDirection === "next" ? 1 : -1;
+        const blocked = disabled || this.rankChartPowerStepTarget(bound, direction) === null;
+        button.disabled = blocked;
+        button.setAttribute("aria-disabled", String(blocked));
+      }
+    }
+
+    handleRankChartPowerStep(bound, direction) {
+      const domain = this.state.rankChartPowerDomain;
+      if (!domain || !this.state.rankChartPowerSelection || !["min", "max"].includes(bound) ||
+        ![-1, 1].includes(direction) || this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage) return;
+
+      const selection = [...this.state.rankChartPowerSelection];
+      const selectionIndex = bound === "max" ? 1 : 0;
+      const target = this.rankChartPowerStepTarget(bound, direction, selection);
+      if (target === null) {
+        this.updateRankChartPowerStepButtonsDisabledState();
+        return;
+      }
+
+      selection[selectionIndex] = target;
+      this.state.rankChartPowerSelection = selection;
+      this.dom.rankChartPowerRangeInput.value = `${formatPowerInputValue(selection[0])}-${formatPowerInputValue(selection[1])}`;
+      this.updateRankChartPowerSlider({ forceText: true });
+      this.handleRenderRankChart({ preview: true });
     }
 
     handleRankChartPowerBounds(final = false) {
@@ -2488,8 +3424,8 @@
       this.handleRenderRankChart({ preview: true });
     }
 
-    buildCachedPowerOptionLabel(power) {
-      const cache = this.cacheStore.readByPower(power);
+    buildCachedPowerOptionLabel(power, store) {
+      const cache = this.cacheStore.readByPower(power, store);
       const dateText = cache && cache.requestedAt ? this.formatDateTime(cache.requestedAt) : this.t("unknownDate");
       return `${formatPowerLabel(power)} (${dateText})`;
     }
@@ -2501,7 +3437,7 @@
 
     handleRenderRankChart({ preview = false, useLastValidPower = false } = {}) {
       window.clearTimeout(this.state.rankChartInputTimer);
-      if (this.dom.rankChartPage.hidden || this.state.busy || this.state.exportingRankChartsImage) return;
+      if (this.dom.rankChartPage.hidden || this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage) return;
       if (!preview && !this.commitRankChartKingdomEntry()) return;
       const kingdomSpec = preview
         ? `${this.dom.rankChartKingdomInput.value},${this.dom.rankChartKingdomEntryInput.value}`
@@ -2514,9 +3450,12 @@
       const result = this.buildRankChartDataFromInputs({ kingdomSpec, rangeText, silent: preview });
       if (!result) {
         const selection = parseRankChartKingdomSelection(kingdomSpec);
-        if (parsePowerRangeInput(rangeText)?.length > 1 && (!kingdomSpec.replace(/[,\s]/g, "") || selection.kingdomIds.length)) {
-          this.updateRankChartUrl(rangeText, selection.kingdomIds, selection.hiddenKingdomIds);
+        if (!kingdomSpec.replace(/[,\s]/g, "") || selection.kingdomIds.length) {
+          const hasExplicitRange = Boolean(parsePowerRangeEndpoints(rangeText));
+          this.updateRankChartUrl(parsePowerRangeInput(rangeText)?.length > 1 || hasExplicitRange ? rangeText : undefined,
+            selection.kingdomIds, selection.hiddenKingdomIds);
         }
+        this.updateRankChartActionButtonsDisabledState();
         return;
       }
 
@@ -2528,7 +3467,7 @@
       const hidden = new Set(result.hiddenKingdomIds);
       this.renderRankChart({ ...result, charts: result.charts.filter((chart) => !hidden.has(chart.kingdomId)) });
       this.updateRankChartUrl(result.powerSpec, result.kingdomIds, result.hiddenKingdomIds);
-      this.syncRankChartPowerSlider(result.powers);
+      this.syncRankChartPowerSlider(parsePowerRangeEndpoints(result.powerSpec) || result.powers);
       if (renderTags) this.renderRankChartKingdomToggles(result);
       this.setRankChartStatus("");
       this.updateRankChartActionButtonsDisabledState();
@@ -2574,6 +3513,7 @@
       const kingdomIds = [...new Set([...current.kingdomIds, ...added.kingdomIds])];
       const hiddenKingdomIds = [...new Set([...current.hiddenKingdomIds, ...added.hiddenKingdomIds])];
       this.setRankChartKingdomSelection({ kingdomIds, hiddenKingdomIds });
+      this.rememberKingdomHistory(kingdomIds.join(","));
       input.value = "";
       input.removeAttribute("aria-invalid");
       this.dom.rankChartKingdomField.scrollLeft = this.dom.rankChartKingdomField.scrollWidth;
@@ -2598,6 +3538,19 @@
       this.dom.rankChartKingdomToggles.querySelector(`[data-rank-chart-kingdom="${kingdomId}"]`).focus({ preventScroll: true });
     }
 
+    handleSetAllRankChartKingdomVisibility(visible) {
+      if (this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage) return;
+      if (!this.commitRankChartKingdomEntry()) return;
+      const selection = parseRankChartKingdomSelection(this.dom.rankChartKingdomInput.value);
+      if (!selection.kingdomIds.length) return;
+      this.setRankChartKingdomSelection({
+        kingdomIds: selection.kingdomIds,
+        hiddenKingdomIds: visible ? [] : selection.kingdomIds,
+      });
+      this.handleRenderRankChart({ useLastValidPower: true });
+      (visible ? this.dom.rankChartAllOnButton : this.dom.rankChartAllOffButton).focus({ preventScroll: true });
+    }
+
     handleRemoveRankChartKingdom(kingdomId) {
       if (this.state.busy || this.state.exportingRankChartsImage) return;
       const current = parseRankChartKingdomSelection(this.dom.rankChartKingdomInput.value);
@@ -2615,58 +3568,270 @@
     }
 
     async handleRefreshRankChartSelectedCache() {
-      const selectedPowers = [...this.dom.rankChartPowerList.selectedOptions]
-        .map((option) => Number(option.value))
-        .filter((value) => Number.isFinite(value) && value > 0)
-        .sort((a, b) => a - b);
+      if (this.state.activeBlock || this.state.blockBusy) return;
+      const selectedPowers = this.checkedCacheRefreshPowers().sort((a, b) => a - b);
       if (selectedPowers.length === 0) {
-        this.setRankChartStatus(this.t("rankChartRefreshSelectRequired"), true);
+        this.setCacheRefreshStatus(this.t("rankChartRefreshSelectRequired"), true);
         return;
       }
 
-      this.setBusy(true);
-      try {
-        for (let index = 0; index < selectedPowers.length; index += 1) {
-          const power = selectedPowers[index];
-          this.setRankChartStatus(this.t("rankChartRefreshLoading", {
-            index: index + 1,
-            count: selectedPowers.length,
-          }));
-          const requestPlan = this.api.buildRequestPlan(power);
-          const list = await this.api.fetchKingdomList(power);
-          const nowIso = new Date().toISOString();
-          this.cacheStore.write({
-            requestedAt: nowIso,
-            requestPlan,
-            requestPayload: {
-              power,
-              num: this.config.api.defaults.num,
-              status: this.config.api.defaults.status,
-              order: this.config.api.defaults.order,
-            },
-            kingdomList: this.filter.normalizeList(list),
-          });
-        }
-        this.refreshPowerOptions();
-        this.renderRankChartPowerOptions(selectedPowers);
-        this.setRankChartStatus(this.t("rankChartRefreshDone", { count: selectedPowers.length }));
-      } catch (error) {
-        console.error(error);
-        const message = String(error && error.message ? error.message : this.t("unknownError"));
-        this.setRankChartStatus(this.t("rankChartRefreshFailed", { message }), true);
-      } finally {
-        this.setBusy(false);
+      await this.refreshCachedPowers(selectedPowers);
+    }
+
+    refreshCachedPowers(powers) {
+      return this.handleBatchFetch(powers, true, { refresh: true });
+    }
+
+    showSettingsPanel(panel) {
+      const appearance = window.matchMedia("(max-width: 1023px)").matches;
+      if (panel === "appearance" && !appearance) panel = "blocks";
+      this.state.settingsPanel = panel;
+      for (const button of this.dom.settingsTabButtons) {
+        button.hidden = button.dataset.settingsPanel === "appearance" && !appearance;
+        const selected = button.dataset.settingsPanel === panel;
+        button.setAttribute("aria-selected", String(selected));
+        button.tabIndex = selected ? 0 : -1;
+        document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
       }
+    }
+
+    setKingdomBlockStatus(text, error = false) {
+      this.dom.kingdomBlockStatus.hidden = !text;
+      this.dom.kingdomBlockStatus.textContent = text;
+      this.dom.kingdomBlockStatus.classList.toggle("is-error", error);
+    }
+
+    updateKingdomBlockUI() {
+      const block = this.state.activeBlock;
+      const busy = Boolean(this.state.busy || this.state.blockBusy || this.state.exportingImage || this.state.exportingRankChartsImage);
+      const texts = { kingdomBlockHeading: "kingdomBlockHeading", kingdomBlockSourceLabel: "kingdomBlockSourceLabel",
+        saveKingdomBlockSummary: "kingdomBlockSaveSummary", saveKingdomBlockButton: "kingdomBlockSave",
+        kingdomBlockSaveHelp: "kingdomBlockSaveHelp", deleteKingdomBlockButton: "kingdomBlockDelete",
+        returnLiveCacheButton: "kingdomBlockReturn", kingdomBlockReadOnly: "kingdomBlockReadOnly" };
+      for (const [id, key] of Object.entries(texts)) this.dom[id].textContent = this.t(key);
+      for (const button of this.dom.settingsTabButtons) { button.disabled = busy; button.textContent = this.t({ blocks: "settingsBlocks", data: "settingsData", appearance: "settingsAppearance" }[button.dataset.settingsPanel]); }
+      this.dom.kingdomBlockName.placeholder = this.defaultKingdomBlockName();
+      this.dom.kingdomBlockName.setAttribute("aria-label", this.t("kingdomBlockName"));
+      this.dom.kingdomBlockSelect.value = block?.id || "";
+      this.dom.kingdomBlockSelect.title = block ? `${block.name} · ${this.formatDateTime(block.createdAt)}` : this.t("kingdomBlockLive");
+      this.dom.kingdomBlockSelect.disabled = busy;
+      this.dom.kingdomBlockName.disabled = busy;
+      this.dom.saveKingdomBlockButton.disabled = busy || !this.readCachedPowerValues().length;
+      this.dom.deleteKingdomBlockButton.disabled = busy || !block;
+      this.dom.returnLiveCacheButton.disabled = busy;
+      this.dom.kingdomBlockMeta.textContent = block ? this.t("kingdomBlockMeta", {
+        count: block.kingdomCount, powers: block.powers.length, date: this.formatDateTime(block.createdAt),
+      }) : this.t("kingdomBlockLiveHelp");
+      this.dom.kingdomBlockSource.hidden = !block && !this.state.blockLoading && !this.state.blockNotice;
+      this.dom.kingdomBlockSourceText.textContent = this.state.blockLoading ? this.t("kingdomBlockLoading") :
+        block ? this.t("kingdomBlockSource", { name: block.name, date: this.formatDateTime(block.createdAt) }) : this.state.blockNotice || "";
+      this.dom.kingdomBlockSourceText.title = this.dom.kingdomBlockSourceText.textContent;
+      this.dom.returnLiveCacheButton.hidden = !block;
+      this.dom.kingdomBlockReadOnly.hidden = !block;
+      this.dom.sharedFetchControls.hidden = Boolean(block);
+      this.dom.resumeFetchButton.hidden = Boolean(block || busy || !this.pendingFetch);
+      if (!this.dom.resumeFetchButton.hidden) {
+        this.dom.resumeFetchButton.textContent = this.t("resumeFetch", {
+          done: this.pendingFetch.snapshots.length, count: this.pendingFetch.powers.length,
+        });
+      }
+      this.dom.refreshRankChartCacheButton.hidden = Boolean(block);
+      this.dom.fetchButton.disabled = busy || Boolean(block);
+      this.dom.refetchButton.disabled = busy || Boolean(block);
+      this.updateCachedPowerSelectionUI();
+    }
+
+    async refreshKingdomBlockList() {
+      try {
+        if (!this.blockStore) throw new Error("unavailable");
+        this.state.blockRecords = await this.blockStore.list();
+        this.dom.kingdomBlockSelect.replaceChildren();
+        const current = document.createElement("option");
+        current.value = "";
+        current.textContent = this.t("kingdomBlockLive");
+        this.dom.kingdomBlockSelect.appendChild(current);
+        for (const block of this.state.blockRecords) {
+          const option = document.createElement("option");
+          option.value = block.id;
+          option.textContent = `${block.name} · ${this.formatDateTime(block.createdAt)}`;
+          this.dom.kingdomBlockSelect.appendChild(option);
+        }
+        this.updateKingdomBlockUI();
+      } catch (error) {
+        this.setKingdomBlockStatus(this.t("kingdomBlockStorageError"), true);
+      }
+    }
+
+    defaultKingdomBlockName(items = this.cacheStore.readStore().items) {
+      const legacy = this.cacheStore.readLegacyCookie();
+      const caches = Object.values(items || {});
+      if (legacy?.requestPlan?.power && !items?.[String(legacy.requestPlan.power)]) caches.push(legacy);
+      const timestamps = caches.map((cache) => Date.parse(cache?.requestedAt || "")).filter(Number.isFinite);
+      const date = new Date(timestamps.length ? Math.min(...timestamps) : Date.now());
+      date.setMinutes(0, 0, 0);
+      const pad = (value) => String(value).padStart(2, "0");
+      const rounded = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:00`;
+      return `${this.t("kingdomBlockDefaultName")} ${rounded}`;
+    }
+
+    buildKingdomBlockSnapshot() {
+      const params = this.readRankChartUrlParams();
+      const hidden = new Set(parseRankChartKingdomSelection(params.kingdomSpec).hiddenKingdomIds);
+      const store = this.cacheStore.readStore();
+      const legacy = this.cacheStore.readLegacyCookie();
+      if (legacy?.requestPlan?.power && !store.items[String(legacy.requestPlan.power)]) store.items[String(legacy.requestPlan.power)] = legacy;
+      const items = {};
+      const ids = new Set();
+      for (const [power, cache] of Object.entries(store.items)) {
+        if (!Number.isFinite(Number(power)) || Number(power) <= 0 || !Array.isArray(cache.kingdomList)) continue;
+        for (const row of cache.kingdomList) {
+          const id = Number(row.kingdomId ?? row.kingdom_id ?? row.id);
+          if (Number.isSafeInteger(id) && id > 0) ids.add(id);
+        }
+        items[power] = cache;
+      }
+      if (!ids.size) throw new Error(this.t("kingdomBlockNeedData"));
+      const powers = Object.keys(items).map(Number).sort((a, b) => a - b);
+      const powerSpec = `${formatPowerInputValue(powers[0])}-${formatPowerInputValue(powers[powers.length - 1])}`;
+      const kingdomIds = [...ids].sort((a, b) => a - b);
+      return {
+        metadata: { name: this.dom.kingdomBlockName.value.trim() || this.defaultKingdomBlockName(items),
+          kingdomSpec: kingdomIds.map((id) => `${hidden.has(id) ? "!" : ""}${id}`).join(","), kingdomCount: kingdomIds.length,
+          powerSpec, powers, chartType: this.state.rankChartType, sort: this.state.rankChartSort },
+        cache: JSON.parse(this.cacheStore.serializeStore({ items })),
+      };
+    }
+
+    async handleSaveKingdomBlock() {
+      if (this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage || this.state.exportingImage) return;
+      try {
+        const snapshot = this.buildKingdomBlockSnapshot();
+        this.state.blockBusy = true;
+        this.setBusy(this.state.busy);
+        if (!this.blockStore) throw new Error(this.t("kingdomBlockStorageError"));
+        const saved = await this.blockStore.save(snapshot.metadata, snapshot.cache);
+        await this.refreshKingdomBlockList();
+        this.dom.kingdomBlockName.value = "";
+        this.setKingdomBlockStatus(this.t("kingdomBlockSaved", { name: saved.name }));
+      } catch (error) {
+        this.setKingdomBlockStatus(error.name === "QuotaExceededError" ? this.t("kingdomBlockQuota") :
+          error.message === this.t("kingdomBlockNeedData") ? error.message : this.t("kingdomBlockStorageError"), true);
+      } finally {
+        this.state.blockBusy = false;
+        this.setBusy(this.state.busy);
+      }
+    }
+
+    resetKingdomBlockViews() {
+      this.dom.status.hidden = true;
+      this.state.kingdomList = [];
+      this.state.filteredList = [];
+      this.state.dataLoadError = "";
+      this.state.rankChartSourceResult = null;
+      this.hideResults();
+      this.renderRankChart({ labels: [], powers: [], charts: [] });
+      this.refreshPowerOptions();
+      this.renderRankChartPowerOptions();
+      this.restoreFromCacheOnLoad();
+    }
+
+    async selectKingdomBlock(id, { fromUrl = false } = {}) {
+      if (!fromUrl && (this.state.busy || this.state.exportingImage || this.state.exportingRankChartsImage)) return;
+      this.fetchController?.abort();
+      const token = ++this.state.blockLoadToken;
+      this.state.blockBusy = true;
+      this.state.blockLoading = true;
+      this.state.blockNotice = "";
+      this.setBusy(this.state.busy);
+      try {
+        const block = id ? await this.blockStore.get(id) : null;
+        if (token !== this.state.blockLoadToken) return;
+        if (id && !block) throw new Error("missing");
+        this.cacheStore = block ? new KingdomBlockCache(this.config, block.cache) : this.liveCacheStore;
+        this.state.activeBlock = block;
+        if (!fromUrl) {
+          const url = new URL(location.href);
+          if (block) {
+            url.searchParams.set("block", block.id);
+            url.searchParams.set("kingdom", block.kingdomSpec);
+            url.searchParams.set("power", block.powerSpec);
+            url.searchParams.set("tab", block.chartType);
+            url.searchParams.set("sort", block.sort);
+          } else url.searchParams.delete("block");
+          history.pushState(null, "", this.selectionUrl(url));
+        }
+        this.resetKingdomBlockViews();
+        this.dom.rankChartCacheOptions.open = false;
+        this.setKingdomBlockStatus("");
+      } catch (error) {
+        if (token !== this.state.blockLoadToken) return;
+        if (fromUrl) {
+          const url = new URL(location.href); url.searchParams.delete("block");
+          history.replaceState(null, "", this.selectionUrl(url));
+          this.cacheStore = this.liveCacheStore;
+          this.state.activeBlock = null;
+          this.state.blockNotice = this.t(error.message === "missing" ? "kingdomBlockMissing" : "kingdomBlockStorageError");
+          this.resetKingdomBlockViews();
+        }
+        this.setKingdomBlockStatus(this.t(error.message === "missing" ? "kingdomBlockMissing" : "kingdomBlockStorageError"), true);
+      } finally {
+        if (token === this.state.blockLoadToken) {
+          this.state.blockBusy = false;
+          this.state.blockLoading = false;
+          this.setBusy(this.state.busy);
+          this.syncPageForCurrentSource();
+        }
+      }
+    }
+
+    async handleDeleteKingdomBlock() {
+      const block = this.state.activeBlock;
+      if (!block || this.state.busy || this.state.blockBusy || this.state.exportingImage || this.state.exportingRankChartsImage) return;
+      this.state.blockBusy = true;
+      this.setBusy(this.state.busy);
+      try {
+        await this.blockStore.remove(block.id);
+        await this.refreshKingdomBlockList();
+        await this.selectKingdomBlock("");
+        this.setKingdomBlockStatus(this.t("kingdomBlockDeleted"));
+      } catch (error) {
+        this.setKingdomBlockStatus(this.t("kingdomBlockStorageError"), true);
+      } finally {
+        this.state.blockBusy = false;
+        this.setBusy(this.state.busy);
+      }
+    }
+
+    openDataSettings() {
+      this.showSettingsPanel("data");
+      this.dom.rankChartCacheOptions.open = true;
+      // Focus a non-editable control so opening settings does not summon a mobile keyboard.
+      this.dom.closeDataSettingsButton.focus({ preventScroll: true });
+    }
+
+    positionHeaderHelp() {
+      const rect = this.dom.headerInfoButton.getBoundingClientRect();
+      const viewportWidth = Math.min(window.innerWidth, document.documentElement.getBoundingClientRect().width);
+      const width = window.innerWidth <= 640 ? viewportWidth - 24 : Math.min(448, viewportWidth - 24);
+      const left = window.innerWidth <= 640 ? 12 : Math.max(12, Math.min(rect.left, viewportWidth - width - 12));
+      this.dom.headerHelpPanel.style.left = `${left}px`;
+      this.dom.headerHelpPanel.style.width = `${width}px`;
+      this.dom.headerHelpPanel.style.setProperty("--help-top", `${Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 96))}px`);
     }
 
     handleSelectRankChartType(type) {
       if (this.state.exportingRankChartsImage || !["bar", "line", "heatmap-h", "heatmap-v"].includes(type)) return;
+      const scroll = { left: window.scrollX, top: window.scrollY };
+      // Retain only enough page height to keep the controls at the current viewport position.
+      const pageTop = this.dom.rankChartPage.getBoundingClientRect().top + scroll.top;
+      this.dom.rankChartPage.style.minHeight = scroll.top > 0 ? `${Math.ceil(window.innerHeight + scroll.top - pageTop)}px` : "";
       this.state.rankChartType = type;
       this.updateRankChartTabs();
       this.updateRankChartUrl();
       if (this.state.rankCharts.length > 0) {
         this.renderRankChart(this.state.rankChartLastResult);
       }
+      window.scrollTo({ ...scroll, behavior: "instant" });
     }
 
     handleRankChartTabKeydown(event) {
@@ -2681,7 +3846,7 @@
       else return;
       event.preventDefault();
       if (tabs[next].disabled) return;
-      tabs[next].focus();
+      tabs[next].focus({ preventScroll: true });
       this.handleSelectRankChartType(tabs[next].dataset.chartType);
     }
 
@@ -2702,9 +3867,13 @@
       this.dom.rankChartSortLabel.textContent = this.t("rankChartSort");
       const sortKeys = ["rankChartSortKingdomAsc", "rankChartSortKingdomDesc", "rankChartSortTotalDesc", "rankChartSortTotalAsc", "rankChartSortAverageDesc", "rankChartSortAverageAsc"];
       [...this.dom.rankChartSortSelect.options].forEach((option, index) => {
-        option.textContent = this.t(sortKeys[index]);
+        option.textContent = this.t(sortKeys[index].replace("rankChartSort", "rankChartSortShort"));
+        option.setAttribute("aria-label", this.t(sortKeys[index]));
+        option.title = this.t(sortKeys[index]);
       });
       this.dom.rankChartSortSelect.value = this.state.rankChartSort;
+      const names = { bar: "rankChartNameBar", line: "rankChartNameLine", "heatmap-h": "rankChartNameHeatmapH", "heatmap-v": "rankChartNameHeatmapV" };
+      this.dom.rankChartActiveName.textContent = this.t(names[this.state.rankChartType]);
     }
 
     updateRankChartActionButtonLabels() {
@@ -2746,6 +3915,7 @@
 
     async handleExportRankChartsImage() {
       if (this.state.exportingRankChartsImage) return;
+      this.clearRankChartDownloadLinks();
       if (this.state.rankCharts.length === 0 || this.dom.rankChartCanvasList.children.length === 0) {
         this.setRankChartStatus(this.t("rankChartExportNoCharts"), true);
         return;
@@ -2756,6 +3926,7 @@
       }
 
       this.state.exportingRankChartsImage = true;
+      const exportBaseName = this.buildRankChartExportBaseFileName();
       this.updateRankChartActionButtonsDisabledState();
       this.setRankChartStatus(this.t("rankChartExportPreparing"));
 
@@ -2768,18 +3939,19 @@
       }
 
       try {
+        let manualDownloads = false;
         if (window.MigrationHeatmap.isHeatmap(this.state.rankChartType)) {
-          await this.exportHeatmapImages(snapshot);
+          manualDownloads = await this.exportHeatmapImages(snapshot, exportBaseName);
         } else if (snapshot.charts.length >= this.config.imageExport.rankChartsPerZipImage) {
           if (typeof window.JSZip !== "function") {
             this.setRankChartStatus(this.t("rankChartExportLibraryMissing"), true);
             return;
           }
-          await this.exportRankChartsZip(snapshot);
+          await this.exportRankChartsZip(snapshot, exportBaseName);
         } else {
-          await this.exportRankChartsPng(snapshot);
+          await this.exportRankChartsPng(snapshot, exportBaseName);
         }
-        this.setRankChartStatus(this.t("rankChartExportDone"));
+        this.setRankChartStatus(this.t(manualDownloads ? "rankChartExportLinksReady" : "rankChartExportDone"));
       } catch (error) {
         console.error(error);
         const message = String(error && error.message ? error.message : this.t("unknownError"));
@@ -2787,47 +3959,81 @@
       } finally {
         this.state.exportingRankChartsImage = false;
         this.updateRankChartActionButtonsDisabledState();
+        if (this.state.pendingPageSync) this.syncPageFromUrl();
       }
     }
 
-    async exportRankChartsPng(snapshot) {
+    async exportRankChartsPng(snapshot, exportBaseName = this.buildRankChartExportBaseFileName()) {
       const { container, tempCharts } = this.createVirtualRankChartExportContainer(snapshot);
       document.body.appendChild(container);
       try {
         const canvas = await this.renderElementToCanvas(container);
         const blob = await this.canvasToBlob(canvas);
-        this.downloadBlob(blob, this.buildRankChartExportFileName());
+        this.downloadBlob(blob, this.buildRankChartExportFileName(exportBaseName));
       } finally {
         this.destroyVirtualRankCharts(container, tempCharts);
       }
     }
 
     heatmapPages(snapshot, forDisplay = false) {
-      return window.MigrationHeatmap.pages(snapshot, this.state.rankChartType,
-        forDisplay ? snapshot.charts.length : this.config.imageExport.heatmapKingdomsPerImage,
-        forDisplay ? snapshot.labels.length : this.config.imageExport.heatmapBandsPerImage,
-        this.state.rankChartSort);
+      return window.MigrationHeatmap.pages(snapshot, this.state.rankChartType, forDisplay ? {
+        forDisplay: true,
+        sort: this.state.rankChartSort,
+      } : {
+        maxHeight: this.config.imageExport.heatmapMaxImageHeight,
+        scale: this.config.imageExport.captureScale,
+        sourceHeight: this.heatmapExportSourceHeight(),
+        width: this.config.imageExport.rankChartsWidth,
+        sort: this.state.rankChartSort,
+      });
     }
 
-    async exportHeatmapImages(snapshot) {
+    async exportHeatmapImages(snapshot, exportBaseName = this.buildRankChartExportBaseFileName()) {
       const pages = this.heatmapPages(snapshot);
       if (pages.length === 1) {
-        await this.exportRankChartsPng(snapshot);
-        return;
+        await this.exportRankChartsPng(snapshot, exportBaseName);
+        return false;
       }
-      if (typeof window.JSZip !== "function") throw new Error(this.t("rankChartExportLibraryMissing"));
-      const zip = new window.JSZip();
+      // Render every page before exposing any links. A failed capture therefore
+      // cannot leave a partially downloadable set beside the status message.
+      const blobs = [];
       for (let index = 0; index < pages.length; index += 1) {
         const { container, tempCharts } = this.createVirtualRankChartExportContainer(snapshot, { heatmapPage: pages[index] });
         document.body.appendChild(container);
         try {
           const canvas = await this.renderElementToCanvas(container);
-          zip.file(this.buildRankChartExportPartFileName(index + 1), await this.canvasToBlob(canvas));
+          blobs.push({
+            blob: await this.canvasToBlob(canvas),
+            fileName: this.buildRankChartExportPartFileName(index + 1, exportBaseName),
+          });
         } finally {
           this.destroyVirtualRankCharts(container, tempCharts);
         }
       }
-      this.downloadBlob(await zip.generateAsync({ type: "blob" }), this.buildRankChartExportZipFileName());
+      this.showRankChartDownloadLinks(blobs);
+      return true;
+    }
+
+    heatmapDisplayWidth() {
+      const list = this.dom.rankChartCanvasList;
+      const columns = this.state.rankChartType === "heatmap-v" ? this.state.rankChartLastResult?.charts.length || 0 : 0;
+      return Math.max(900, (list.clientWidth || list.parentElement.clientWidth) - 2, 132 + columns * 16 + 24);
+    }
+
+    rankChartSummary(chart) {
+      const issueKeys = {
+        inverted: "rankChartIssueInverted",
+        mixed: "rankChartIssueMixed",
+        expired: "rankChartIssueExpired",
+        missing: "rankChartIssueMissing",
+      };
+      return {
+        total: window.MigrationHeatmap.totalText(chart, this.t("rankChartHeatmapUnavailable")),
+        coverage: this.t("rankChartCoverage", {
+          players: chart.averageCount, exact: chart.exactBands, bands: chart.counts.length,
+        }),
+        issue: issueKeys[chart.quality] ? this.t(issueKeys[chart.quality]) : "",
+      };
     }
 
     createHeatmap(canvas, snapshot, page, width, interactive) {
@@ -2843,26 +4049,34 @@
         primary: this.themeManager.hslToRgb(h, s, Math.min(l, 42)),
         palette: this.getExportPalette(),
         maxCount: window.MigrationHeatmap.maxCount(snapshot),
-        maxTotal: Math.max(0, ...snapshot.charts.map((chart) => chart.counts.reduce((sum, count) => sum + count, 0))),
+        maxTotal: Math.max(0, ...snapshot.charts.map((chart) => window.MigrationHeatmap.totalValue(chart) ?? 0)),
         title: this.t("rankChartTitle"),
         description: `${this.t("rankChartHeatmapDescription", { from: first, to: last, count: snapshot.charts.length })} / ${this.t(this.state.rankChartType === "heatmap-h" ? "rankChartTabHeatmapH" : "rankChartTabHeatmapV")}`,
         totalLabel: this.t("rankChartHeatmapTotal"),
         summaryLabel: this.t("rankChartHeatmapSummary"),
+        summaries: page.charts.map((chart) => this.rankChartSummary(chart)),
+        coverageKey: this.t("rankChartCoverageKey"),
+        meanPlayersLabel: this.t("rankChartMeanPlayers"),
+        confirmedBandsLabel: this.t("rankChartConfirmedBands", { bands: snapshot.labels.length }),
+        issuesLabel: this.t("rankChartIssues"),
         averageLabel: this.t("rankChartAverage"),
         averageUnavailable: this.t("rankChartAverageUnavailable"),
         averageNote: this.t("rankChartAverageNote"),
         fromPower: snapshot.powers?.[0],
         toPower: snapshot.powers?.[snapshot.powers.length - 1],
         pagePowers: page.powers,
+        cellHeight: page.cellHeight,
         countLabel: this.t("rankChartYAxis"),
+        countAtLeastLabel: this.t("rankChartCountAtLeast"),
         zeroLabel: this.t("rankChartHeatmapZero"),
+        minimumLabel: this.t("rankChartHeatmapMinimum"),
         unavailableLabel: this.t("rankChartHeatmapUnavailable"),
         kingdomLabel: this.t("sortKingdom"),
         footnote: this.t("rankChartHeatmapNote"),
       });
     }
 
-    async exportRankChartsZip(snapshot) {
+    async exportRankChartsZip(snapshot, exportBaseName = this.buildRankChartExportBaseFileName()) {
       const zip = new window.JSZip();
       const chunks = this.chunkRankCharts(snapshot.charts);
       for (let index = 0; index < chunks.length; index += 1) {
@@ -2875,13 +4089,13 @@
         try {
           const canvas = await this.renderElementToCanvas(container);
           const blob = await this.canvasToBlob(canvas);
-          zip.file(this.buildRankChartExportPartFileName(index + 1), blob);
+          zip.file(this.buildRankChartExportPartFileName(index + 1, exportBaseName), blob);
         } finally {
           this.destroyVirtualRankCharts(container, tempCharts);
         }
       }
       const zipBlob = await zip.generateAsync({ type: "blob" });
-      this.downloadBlob(zipBlob, this.buildRankChartExportZipFileName());
+      this.downloadBlob(zipBlob, this.buildRankChartExportZipFileName(exportBaseName));
     }
 
     chunkRankCharts(charts) {
@@ -2900,6 +4114,50 @@
       container.remove();
     }
 
+    heatmapExportSourceHeight() {
+      if (!this.state.activeBlock) return 0;
+      const container = document.createElement("div");
+      container.style.cssText = `position:fixed;left:-100000px;top:0;width:${this.config.imageExport.rankChartsWidth}px;visibility:hidden;`;
+      const label = this.appendKingdomBlockExportSource(container);
+      if (!label) return 0;
+      document.body.appendChild(container);
+      const styles = window.getComputedStyle(label);
+      const marginTop = Number.parseFloat(styles.marginTop) || 0;
+      const marginBottom = Number.parseFloat(styles.marginBottom) || 0;
+      const height = label.getBoundingClientRect().height + marginTop + marginBottom;
+      container.remove();
+      return height;
+    }
+
+    clearRankChartDownloadLinks() {
+      for (const url of this.rankChartDownloadUrls) window.URL.revokeObjectURL(url);
+      this.rankChartDownloadUrls = [];
+      if (this.dom.rankChartDownloadLinks) this.dom.rankChartDownloadLinks.replaceChildren();
+      if (this.dom.rankChartDownloads) this.dom.rankChartDownloads.hidden = true;
+    }
+
+    showRankChartDownloadLinks(downloads) {
+      this.clearRankChartDownloadLinks();
+      if (!this.dom.rankChartDownloads || !this.dom.rankChartDownloadLinks) return;
+      this.dom.rankChartDownloadLinks.setAttribute("aria-label", this.t("rankChartExportDownloads"));
+      const fragment = document.createDocumentFragment();
+      downloads.forEach(({ blob, fileName }, index) => {
+        const item = document.createElement("li");
+        const link = document.createElement("a");
+        const url = window.URL.createObjectURL(blob);
+        this.rankChartDownloadUrls.push(url);
+        link.className = "rank-chart-download-link";
+        link.href = url;
+        link.download = fileName;
+        link.textContent = this.t("rankChartExportDownloadPart", { part: index + 1 });
+        link.setAttribute("aria-label", `${this.t("rankChartExportDownloadPart", { part: index + 1 })}: ${fileName}`);
+        item.appendChild(link);
+        fragment.appendChild(item);
+      });
+      this.dom.rankChartDownloadLinks.appendChild(fragment);
+      this.dom.rankChartDownloads.hidden = downloads.length === 0;
+    }
+
     downloadBlob(blob, fileName) {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -2911,11 +4169,25 @@
       window.URL.revokeObjectURL(url);
     }
 
+    appendKingdomBlockExportSource(container) {
+      const block = this.state.activeBlock;
+      if (!block) return null;
+      const label = document.createElement("p");
+      const palette = this.getExportPalette();
+      label.dataset.kingdomBlockSource = block.id;
+      label.textContent = this.t("kingdomBlockSource", { name: block.name, date: this.formatDateTime(block.createdAt) });
+      label.style.cssText = `margin:0 0 8px;padding:8px 16px;box-sizing:border-box;max-width:100%;font:14px/1.5 system-ui,sans-serif;overflow-wrap:anywhere;color:${palette.strong};background:${palette.background};`;
+      container.appendChild(label);
+      return label;
+    }
+
     createVirtualRankChartExportContainer(snapshot, options = {}) {
       if (window.MigrationHeatmap.isHeatmap(this.state.rankChartType)) {
         const container = document.createElement("div");
         container.style.cssText = `position:fixed;left:-100000px;top:0;width:${this.config.imageExport.rankChartsWidth}px;`;
+        this.appendKingdomBlockExportSource(container);
         const canvas = document.createElement("canvas");
+        canvas.style.display = "block";
         container.appendChild(canvas);
         const chart = this.createHeatmap(canvas, snapshot, options.heatmapPage || this.heatmapPages(snapshot)[0],
           this.config.imageExport.rankChartsWidth, false);
@@ -2940,6 +4212,10 @@
       list.style.gridAutoRows = "minmax(440px, 440px)";
       container.appendChild(list);
 
+      if (this.state.activeBlock) {
+        this.appendKingdomBlockExportSource(container);
+        container.insertBefore(container.lastChild, list);
+      }
       const tempCharts = [];
       charts.forEach((chartResult, localIndex) => {
         const index = startIndex + localIndex;
@@ -3000,47 +4276,11 @@
         if (!silent) this.setRankChartStatus(this.t("rankChartInvalidSelection"), true);
         return null;
       }
-      const normalizedPowers = this.expandPowersToHundredMillionSteps(selectedOrRangedPowers);
-      const average = this.cacheStore.getAverage(normalizedPowers);
-
-      const listsByPower = new Map();
-      for (const power of normalizedPowers) {
-        const cache = this.cacheStore.readByPower(power);
-        listsByPower.set(power, cache && cache.kingdomList ? this.filter.normalizeList(cache.kingdomList) : null);
-      }
-
+      const { steps: normalizedPowers, charts, hasAnyCache } =
+        this.cacheStore.analyzeRange(selectedOrRangedPowers, kingdomIds);
       const labels = normalizedPowers.slice(0, -1).map((power, index) =>
         `${formatPowerLabel(power)} - ${formatPowerLabel(normalizedPowers[index + 1])}`
       );
-      const charts = [];
-      let hasAnyCache = false;
-      for (const kingdomId of kingdomIds) {
-        const entries = normalizedPowers.map((power) => {
-          const list = listsByPower.get(power);
-          if (!list) return { power, rank: 0, hasCache: false };
-          hasAnyCache = true;
-          const row = list.find((item) => Number(item.kingdomId) === kingdomId);
-          return {
-            power,
-            rank: row ? Number(row.rank) : 0,
-            hasCache: true,
-          };
-        });
-        const counts = [];
-        const available = [];
-        for (let index = 0; index < entries.length - 1; index += 1) {
-          const current = entries[index];
-          const next = entries[index + 1];
-          const count =
-            current.hasCache && next.hasCache && current.rank > 0 && next.rank > 0
-              ? Math.abs(next.rank - current.rank)
-              : 0;
-          counts.push(count);
-          available.push(current.hasCache && next.hasCache && current.rank > 0 && next.rank > 0);
-        }
-        charts.push({ kingdomId, counts, available, average: average.values[String(kingdomId)] ?? null });
-      }
-
       if (!hasAnyCache || labels.length === 0 || charts.length === 0) {
         if (!silent) this.setRankChartStatus(this.t("rankChartNoData"), true);
         return null;
@@ -3056,33 +4296,18 @@
       };
     }
 
-    expandPowersToHundredMillionSteps(powers) {
-      const sorted = [...new Set(powers)]
-        .filter((value) => Number.isFinite(value) && value > 0)
-        .sort((a, b) => a - b);
-      if (sorted.length < 2) return sorted;
-
-      const min = sorted[0];
-      const max = sorted[sorted.length - 1];
-      const expanded = [];
-      const first = Math.ceil(min / 100) * 100;
-      for (let value = first; value <= max; value += 100) {
-        expanded.push(value);
-      }
-      return expanded;
-    }
-
     renderRankChart(result) {
+      this.clearRankChartDownloadLinks();
       const palette = this.getExportPalette();
       const yAxisMax = this.calculateRankChartYAxisMax(result.charts);
       this.state.rankChartLastResult = {
         labels: [...result.labels],
         powers: result.powers ? [...result.powers] : [],
         charts: window.MigrationHeatmap.orderedCharts(result.charts, this.state.rankChartSort).map((item) => ({
-          kingdomId: item.kingdomId,
+          ...item,
           counts: [...item.counts],
           available: item.available ? [...item.available] : undefined,
-          average: item.average ?? null,
+          countStatus: item.countStatus ? [...item.countStatus] : undefined,
         })),
       };
       for (const chart of this.state.rankCharts) {
@@ -3095,7 +4320,7 @@
       if (result.charts.length === 0) return;
       if (isHeatmap) {
         const snapshot = this.state.rankChartLastResult;
-        const width = Math.max(900, this.dom.rankChartCanvasList.clientWidth - 2);
+        const width = this.heatmapDisplayWidth();
         for (const page of this.heatmapPages(snapshot, true)) {
           const wrap = document.createElement("div");
           wrap.className = "rank-heatmap-wrap";
@@ -3142,9 +4367,71 @@
       maintainAspectRatio,
       animation,
     }) {
+      const statusAt = (index) => chartResult.countStatus?.[index] ||
+        (chartResult.available?.[index] === false ? "unavailable" : "exact");
+      const countLabelAt = (index) => {
+        const status = statusAt(index);
+        if (status === "unavailable") return this.t("rankChartHeatmapUnavailable");
+        if (status === "minimum") return this.t("rankChartCountAtLeast", { count: chartResult.counts[index] });
+        return `${chartResult.counts[index]} ${this.t("rankChartDatasetLabel")}`;
+      };
+      const { total, issue, coverage } = this.rankChartSummary(chartResult);
+      const estimate = Number.isFinite(chartResult.average)
+        ? `${this.t("rankChartEstimate")} ${(chartResult.average / 1000).toFixed(2)} B` : "";
+      const summary = [`${this.t("rankChartHeatmapTotal")} ${total}`, estimate || issue].filter(Boolean).join(" · ");
+      const subtitle = [summary, coverage];
+      const partial = chartResult.incomplete && chartResult.totalStatus === "minimum";
+      const warning = [estimate && issue, partial && this.t("rankChartPartial")].filter(Boolean).join(" · ");
+      if (warning) subtitle.push(warning);
+      if (chartResult.counts.some((count, i) => statusAt(i) !== "exact" || count === 0)) {
+        subtitle.push(this.t("rankChartAvailabilityLegend"));
+      }
       return {
         type: this.state.rankChartType,
         plugins: [{
+          id: "migrationAvailability",
+          afterInit: (chart) => {
+            chart.canvas.setAttribute("role", "img");
+            chart.canvas.setAttribute("aria-label", `K${String(chartResult.kingdomId).padStart(4, "0")}. ${subtitle.join(". ")}. ` +
+              labels.map((label, i) => `${label}: ${countLabelAt(i)}`).join("; "));
+          },
+          beforeDatasetsDraw: (chart) => {
+            const { ctx, chartArea, scales } = chart;
+            const width = chartArea.width / Math.max(1, labels.length - (this.state.rankChartType === "line" ? 1 : 0));
+            ctx.save();
+            ctx.beginPath(); ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height); ctx.clip();
+            chartResult.available?.forEach((available, i) => {
+              if (available) return;
+              const center = scales.x.getPixelForValue(i);
+              const left = Math.max(chartArea.left, center - width / 2);
+              const right = Math.min(chartArea.right, center + width / 2);
+              ctx.save(); ctx.beginPath(); ctx.rect(left, chartArea.top, right - left, chartArea.height); ctx.clip();
+              ctx.fillStyle = palette.background; ctx.fillRect(left, chartArea.top, right - left, chartArea.height);
+              ctx.strokeStyle = palette.border; ctx.lineWidth = 1;
+              for (let x = left - chartArea.height; x < right; x += 8) {
+                ctx.beginPath(); ctx.moveTo(x, chartArea.bottom); ctx.lineTo(x + chartArea.height, chartArea.top); ctx.stroke();
+              }
+              ctx.restore();
+            });
+            ctx.restore();
+          },
+          afterDatasetsDraw: (chart) => {
+            const { ctx, chartArea, scales } = chart;
+            const width = chartArea.width / Math.max(1, labels.length);
+            ctx.save(); ctx.font = "11px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = palette.strong;
+            chartResult.counts.forEach((count, i) => {
+              const status = statusAt(i);
+              if (status === "unavailable") return;
+              if (status === "minimum") {
+                const y = Math.max(chartArea.top + 13, scales.y.getPixelForValue(count) - 5);
+                ctx.fillText(`≥${count}`, scales.x.getPixelForValue(i), y);
+              } else if (width >= 18 && count === 0) {
+                ctx.fillText("0", scales.x.getPixelForValue(i), chartArea.bottom - 5);
+              }
+            });
+            ctx.restore();
+          },
+        }, {
           id: "migrationAverage",
           afterDraw: (chart) => {
             if (!Number.isFinite(chartResult.average) || !powers?.length) return;
@@ -3152,22 +4439,13 @@
             const index = (chartResult.average - powers[0]) / 100 - 0.5;
             const x = scales.x.getPixelForValue(index);
             if (x < chartArea.left || x > chartArea.right) return;
-            const label = `${this.t("rankChartAverage")}: ${(chartResult.average / 1000).toFixed(2)} B`;
             ctx.save();
-            const markerTop = chartArea.top + 24;
+            const markerTop = chartArea.top + 16;
             const markerHeight = Math.max(0, chartArea.bottom - markerTop);
             ctx.fillStyle = "#ffffff";
             ctx.fillRect(x - 3, markerTop, 6, markerHeight);
             ctx.fillStyle = palette.strong;
             ctx.fillRect(x - 1.5, markerTop, 3, markerHeight);
-            ctx.font = "12px system-ui, sans-serif";
-            const width = ctx.measureText(label).width;
-            const labelX = Math.max(chartArea.left + 4, Math.min(x - width / 2, chartArea.right - width - 4));
-            ctx.fillStyle = palette.background;
-            ctx.fillRect(labelX - 3, chartArea.top + 2, width + 6, 18);
-            ctx.fillStyle = palette.strong;
-            ctx.textAlign = "left";
-            ctx.fillText(label, labelX, chartArea.top + 15);
             ctx.restore();
           },
         }],
@@ -3182,6 +4460,9 @@
               borderWidth: 1,
               fill: this.state.rankChartType === "line" ? false : undefined,
               tension: this.state.rankChartType === "line" ? 0.28 : undefined,
+              pointRadius: (context) => statusAt(context.dataIndex) === "unavailable" ? 0 : 2,
+              segment: { borderColor: (context) => statusAt(context.p0DataIndex) === "unavailable" ||
+                statusAt(context.p1DataIndex) === "unavailable" ? "transparent" : this.rankChartColor(index, 1) },
             },
           ],
         },
@@ -3189,10 +4470,19 @@
           responsive,
           maintainAspectRatio,
           animation,
+          interaction: { mode: "index", intersect: false, axis: "x" },
           plugins: {
             legend: {
               display: false,
             },
+            subtitle: {
+              display: true,
+              text: subtitle,
+              color: palette.strong,
+              font: { size: 11 },
+              padding: { bottom: 6 },
+            },
+            tooltip: { callbacks: { label: (context) => countLabelAt(context.dataIndex) } },
             title: {
               display: true,
               text: `${this.t("rankChartTitle")} K${chartResult.kingdomId}`,
@@ -3268,39 +4558,50 @@
     }
 
     setRankChartStatus(text, isError = false) {
+      if (isError) this.clearRankChartDownloadLinks();
       this.dom.rankChartStatusMessage.textContent = text;
       this.dom.rankChartStatus.hidden = !text;
       this.dom.rankChartStatus.classList.toggle("has-text-danger", isError);
     }
 
     updateRankChartActionButtonsDisabledState(forceDisabled = false) {
-      const disabled = forceDisabled || this.state.busy || this.state.exportingRankChartsImage;
+      const disabled = forceDisabled || this.state.busy || this.state.blockBusy || this.state.exportingRankChartsImage;
       for (const tab of this.dom.rankChartTabButtons) tab.disabled = Boolean(disabled);
-      this.dom.exportRankChartsImageButton.disabled = Boolean(disabled || this.state.rankChartLastResult?.charts.length === 0);
+      const hasCharts = Boolean(this.state.rankChartLastResult?.charts.length);
+      this.dom.exportRankChartsImageButton.disabled = Boolean(disabled || !hasCharts);
+      this.dom.rankChartEmptyState.hidden = hasCharts;
+      const selection = parseRankChartKingdomSelection(this.dom.rankChartKingdomInput.value);
+      this.dom.rankChartEmptyState.textContent = this.t(!selection.kingdomIds.length ? "rankChartEmptyPrompt" :
+        selection.kingdomIds.length === selection.hiddenKingdomIds.length ? "rankChartHiddenPrompt" : "rankChartDataPrompt");
+      this.dom.rankChartAllOnButton.disabled = Boolean(disabled || !selection.kingdomIds.length || !selection.hiddenKingdomIds.length);
+      this.dom.rankChartAllOffButton.disabled = Boolean(disabled || !selection.kingdomIds.length || selection.hiddenKingdomIds.length === selection.kingdomIds.length);
       for (const button of this.dom.rankChartKingdomToggles.querySelectorAll("button")) button.disabled = Boolean(disabled);
       this.dom.rankChartPowerMin.disabled = Boolean(disabled || !this.state.rankChartPowerDomain);
       this.dom.rankChartPowerMax.disabled = Boolean(disabled || !this.state.rankChartPowerDomain);
       this.dom.rankChartPowerMinValue.disabled = Boolean(disabled || !this.state.rankChartPowerDomain);
       this.dom.rankChartPowerMaxValue.disabled = Boolean(disabled || !this.state.rankChartPowerDomain);
+      this.updateRankChartPowerStepButtonsDisabledState(disabled);
       for (const control of [this.dom.languageSelect, this.dom.themeSelect, this.dom.rankChartPowerList,
         this.dom.rankChartPowerRangeInput, this.dom.rankChartKingdomInput, this.dom.rankChartKingdomEntryInput,
-        this.dom.refreshRankChartCacheButton, this.dom.rankChartSortSelect,
+        this.dom.rankChartSortSelect,
         this.dom.showKingdomInfoButton, this.dom.showRankDistributionButton]) {
         control.disabled = Boolean(disabled);
       }
       this.dom.rankChartCanvasList.setAttribute("aria-busy", String(Boolean(this.state.exportingRankChartsImage)));
+      this.updateKingdomBlockUI();
+      this.updateCachedPowerSelectionUI();
     }
 
-    buildRankChartExportFileName() {
-      return `${this.buildRankChartExportBaseFileName()}.png`;
+    buildRankChartExportFileName(baseName = this.buildRankChartExportBaseFileName()) {
+      return `${baseName}.png`;
     }
 
-    buildRankChartExportZipFileName() {
-      return `${this.buildRankChartExportBaseFileName()}.zip`;
+    buildRankChartExportZipFileName(baseName = this.buildRankChartExportBaseFileName()) {
+      return `${baseName}.zip`;
     }
 
-    buildRankChartExportPartFileName(partNumber) {
-      return `${this.buildRankChartExportBaseFileName()}-part-${String(partNumber).padStart(2, "0")}.png`;
+    buildRankChartExportPartFileName(partNumber, baseName = this.buildRankChartExportBaseFileName()) {
+      return `${baseName}-part-${String(partNumber).padStart(2, "0")}.png`;
     }
 
     buildRankChartExportBaseFileName() {
@@ -3360,6 +4661,7 @@
       const powers = parsePowerRangeInput(powerSpec) || [];
       this.renderRankChartPowerOptions(powers);
       if (powerSpec && kingdomSpec) this.handleRenderRankChart();
+      else this.updateRankChartActionButtonsDisabledState();
     }
 
     readRankChartUrlParams() {
@@ -3554,142 +4856,106 @@
         : "";
     }
 
-    async handleFetch(forceRefresh) {
-      const powerRange = parsePowerRangeInput(this.dom.powerSelect.value);
-      if (powerRange && powerRange.length > 1) {
-        await this.handleBatchFetch(powerRange, forceRefresh);
+    handleFetch(forceRefresh) {
+      return this.handleBatchFetch(parsePowerRangeInput(this.dom.powerSelect.value) || [], forceRefresh);
+    }
+
+    resumeFetch() {
+      const batch = this.pendingFetch;
+      if (!batch) return;
+      if (!batch.refresh) {
+        this.dom.powerSelect.value = batch.input;
+        this.savePowerInput();
+      }
+      return this.handleBatchFetch(batch.powers, true, { refresh: batch.refresh, resume: batch });
+    }
+
+    async handleBatchFetch(requested, forceRefresh, { refresh = false, resume = null } = {}) {
+      if (this.state.activeBlock || this.state.blockBusy || this.state.busy ||
+          this.state.exportingImage || this.state.exportingRankChartsImage) return;
+      const powers = [...new Set(requested)].sort((a, b) => a - b);
+      const count = powers.length;
+      const report = (text, error = false) => refresh
+        ? this.setCacheRefreshStatus(text, error)
+        : this.setStatus(text, error);
+      if (!count || count > this.config.maxFetchPowers || powers.some((p) => !Number.isSafeInteger(p) || p < 1)) {
+        report(this.t("fetchLimit", { limit: this.config.maxFetchPowers }), true);
         return;
       }
 
-      const power = this.readPowerFromInput();
-      if (!Number.isFinite(power)) return;
-      const requestPlan = this.api.buildRequestPlan(power);
+      const controller = new AbortController();
+      const { signal } = controller;
+      const cache = this.cacheStore;
+      const token = this.state.blockLoadToken;
+      const started = Date.parse(resume?.snapshots[0]?.requestedAt);
+      const batch = Number.isFinite(started) && Date.now() - started < this.config.maxSnapshotSpanMs
+        ? resume
+        : { powers, refresh, snapshots: [], input: this.dom.powerSelect.value,
+            batchId: Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-") };
+      this.pendingFetch = null;
+      this.fetchController = controller;
+      this.state.dataLoadError = "";
       this.setBusy(true);
-      let succeeded = false;
-
+      let snapshots;
+      let reuse = false;
       try {
-        const cache = this.cacheStore.readByPower(power);
-        if (!forceRefresh && this.cacheStore.isAvailable(cache, requestPlan)) {
-          this.applyCacheResult(cache, power, requestPlan);
-          succeeded = true;
-          return;
+        const store = cache.readStore();
+        const previous = powers.map((power) => cache.readByPower(power, store));
+        reuse = !forceRefresh && previous.every((item, i) => item?.kingdomList?.length &&
+          cache.isAvailable(item, this.api.buildRequestPlan(powers[i]))) && cache.isCoherentBatch(previous);
+        if (reuse) {
+          snapshots = previous;
+        } else {
+          this.dom.cancelFetchButton.hidden = false;
+          await this.api.collect(batch, previous, signal, (power, index, attempt) => {
+            const key = attempt ? "fetchRetrying" : refresh ? "rankChartRefreshLoading" : "batchFetchProgress";
+            report(this.t(key, { power: formatPowerLabel(power), index: index + 1, count, attempt }));
+          });
+          signal.throwIfAborted();
+          // Only the completed batch is visible to charts, table and block saves.
+          this.dom.cancelFetchButton.hidden = true;
+          if (!await cache.writeBatch(batch.snapshots)) throw new Error(this.t("fetchSaveFailed"));
+          snapshots = batch.snapshots;
         }
-
-        this.setStatus(this.t("apiLoading"));
-        const list = await this.api.fetchKingdomList(power);
-        this.state.kingdomList = this.filter.normalizeList(list);
-        this.resetFilters({ preservePageSize: true, preserveKingdomSelection: true, shouldRerender: false });
-
-        const nowIso = new Date().toISOString();
-        this.cacheStore.write({
-          requestedAt: nowIso,
-          requestPlan,
-          requestPayload: {
-            power,
-            num: this.config.api.defaults.num,
-            status: this.config.api.defaults.status,
-            order: this.config.api.defaults.order,
-          },
-          kingdomList: this.state.kingdomList,
-        });
-        this.refreshPowerOptions();
-
-        this.render(power, requestPlan);
-        this.setStatus(this.t("fetchedLatest"));
-        this.setCacheInfo(this.t("cacheFromApi", { date: this.formatDateTime(nowIso) }));
-        succeeded = true;
       } catch (error) {
-        console.error(error);
-        this.setStatus(this.buildFetchErrorMessage(error), true);
-        this.hideResults();
+        if (token !== this.state.blockLoadToken) return;
+        this.pendingFetch = batch;
+        const message = signal.aborted ? this.t("fetchCancelled") : this.buildFetchErrorMessage(error);
+        if (!refresh) this.state.dataLoadError = message;
+        report(message, true);
+        return;
       } finally {
+        this.dom.cancelFetchButton.hidden = true;
+        this.fetchController = null;
         this.setBusy(false);
-        if (succeeded) this.finishSharedDataUpdate();
       }
-    }
+      if (token !== this.state.blockLoadToken) return;
 
-    finishSharedDataUpdate(powers) {
-      if (powers?.length > 1) this.dom.rankChartPowerRangeInput.value = `${formatPowerInputValue(powers[0])}-${formatPowerInputValue(powers[powers.length - 1])}`;
+      this.refreshPowerOptions();
+      if (refresh) {
+        const current = snapshots.find((snapshot) => snapshot.requestPlan.power === this.state.currentDataPower);
+        if (current) {
+          this.state.kingdomList = this.filter.normalizeList(current.kingdomList);
+          this.render(current.requestPlan.power, current.requestPlan);
+          this.setCacheInfo(this.t("cacheFromApi", { date: this.formatDateTime(current.requestedAt) }));
+        }
+        this.setCacheRefreshStatus(this.t("rankChartRefreshDone", { count }));
+      } else {
+        const latest = snapshots.reduce((a, b) => cache.cacheTimestamp(a) > cache.cacheTimestamp(b) ? a : b);
+        this.applyCacheResult(latest, latest.requestPlan.power, latest.requestPlan, { preservePowerInput: count > 1 });
+        const date = this.formatDateTime(latest.requestedAt);
+        if (!reuse) this.setCacheInfo(this.t("cacheFromApi", { date }));
+        this.setStatus(this.t(reuse ? "cacheUsed" : count > 1 ? "batchFetchDone" : "fetchedLatest", {
+          date, count, from: formatPowerLabel(powers[0]), to: formatPowerLabel(powers[count - 1]),
+        }));
+        if (count > 1) this.dom.rankChartPowerRangeInput.value =
+          `${formatPowerInputValue(powers[0])}-${formatPowerInputValue(powers[count - 1])}`;
+        this.dom.rankChartCacheOptions.open = false;
+      }
       const selected = [...this.dom.rankChartPowerList.selectedOptions].map((option) => Number(option.value));
       this.renderRankChartPowerOptions(selected);
-      this.dom.rankChartCacheOptions.open = this.readCachedPowerValues().length === 0;
       if (!this.dom.rankChartPage.hidden) this.handleRenderRankChart({ preview: true });
-      else this.updateSearchSelectionUrl({ powerSpec: this.dom.rankChartPowerRangeInput.value });
-    }
-
-    async handleBatchFetch(powers, forceRefresh) {
-      const normalizedPowers = [...new Set(powers)]
-        .filter((value) => Number.isFinite(value) && value > 0)
-        .sort((a, b) => a - b);
-      if (normalizedPowers.length === 0) {
-        this.setStatus(this.t("invalidPowerInput"), true);
-        return;
-      }
-
-      this.setBusy(true);
-      this.setStatus(this.t("batchFetchLoading", {
-        from: formatPowerLabel(normalizedPowers[0]),
-        to: formatPowerLabel(normalizedPowers[normalizedPowers.length - 1]),
-        count: normalizedPowers.length,
-      }));
-
-      let latestCache = null;
-      let latestPower = null;
-      let succeeded = false;
-      try {
-        for (let index = 0; index < normalizedPowers.length; index += 1) {
-          const power = normalizedPowers[index];
-          const requestPlan = this.api.buildRequestPlan(power);
-          const cached = this.cacheStore.readByPower(power);
-          this.setStatus(this.t("batchFetchProgress", {
-            power: formatPowerLabel(power),
-            index: index + 1,
-            count: normalizedPowers.length,
-          }));
-
-          if (!forceRefresh && this.cacheStore.isAvailable(cached, requestPlan)) {
-            latestCache = cached;
-            latestPower = power;
-            continue;
-          }
-
-          const list = await this.api.fetchKingdomList(power);
-          const normalizedList = this.filter.normalizeList(list);
-          const nowIso = new Date().toISOString();
-          latestCache = {
-            requestedAt: nowIso,
-            requestPlan,
-            requestPayload: {
-              power,
-              num: this.config.api.defaults.num,
-              status: this.config.api.defaults.status,
-              order: this.config.api.defaults.order,
-            },
-            kingdomList: normalizedList,
-          };
-          latestPower = power;
-          this.cacheStore.write(latestCache, { deferAverage: true });
-        }
-
-        this.cacheStore.updateAverage();
-        this.refreshPowerOptions();
-        this.renderRankChartPowerOptions();
-        if (latestCache && Number.isFinite(latestPower)) {
-          this.applyCacheResult(latestCache, latestPower, this.api.buildRequestPlan(latestPower));
-        }
-        this.setStatus(this.t("batchFetchDone", {
-          from: formatPowerLabel(normalizedPowers[0]),
-          to: formatPowerLabel(normalizedPowers[normalizedPowers.length - 1]),
-          count: normalizedPowers.length,
-        }));
-        succeeded = true;
-      } catch (error) {
-        console.error(error);
-        this.setStatus(this.buildFetchErrorMessage(error), true);
-      } finally {
-        this.setBusy(false);
-        if (succeeded) this.finishSharedDataUpdate(normalizedPowers);
-      }
+      else if (!refresh) this.updateSearchSelectionUrl({ powerSpec: this.dom.rankChartPowerRangeInput.value });
     }
 
     handleFilterInput() {
@@ -3767,6 +5033,7 @@
         container.remove();
         this.state.exportingImage = false;
         this.updateExportButtonDisabledState();
+        if (this.state.pendingPageSync) this.syncPageFromUrl();
       }
     }
 
@@ -3839,6 +5106,7 @@
 
       const tableLayout = this.buildExportTableLayout(rows, palette, useSplitLayout);
 
+      this.appendKingdomBlockExportSource(wrapper);
       wrapper.appendChild(hero);
       wrapper.appendChild(tableLayout);
       return wrapper;
@@ -4111,6 +5379,7 @@
     }
 
     handlePowerChange() {
+      this.savePowerInput();
       const range = parsePowerRangeInput(this.dom.powerSelect.value);
       if (range?.length > 1) {
         this.updateSearchSelectionUrl({ powerSpec: this.dom.powerSelect.value.trim() });
@@ -4138,31 +5407,44 @@
       const value = String(this.dom.powerCandidateSelect.value || "").trim();
       if (!value) return;
       this.dom.powerSelect.value = value;
+      this.savePowerInput();
       this.dom.powerCandidateSelect.value = "";
       this.handlePowerChange();
     }
 
     restoreFromCacheOnLoad() {
       const store = this.cacheStore.readStore();
-      const entries = Object.values(store.items || {}).filter((entry) => entry && entry.requestedAt);
+      let entries = Object.values(store.items || {}).filter((entry) => entry && entry.requestedAt);
       const legacy = this.cacheStore.readLegacyCookie();
       if (entries.length === 0 && legacy && legacy.requestedAt) entries.push(legacy);
+      const savedPower = this.state.activeBlock ? null : this.readSavedPowerInput();
+      if (savedPower !== null) {
+        const selectedPowers = new Set(parsePowerRangeInput(savedPower) || []);
+        entries = entries.filter((entry) => selectedPowers.has(Number(entry.requestPlan?.power)));
+      }
       if (entries.length === 0) return;
 
-      entries.sort((a, b) => Date.parse(b.requestedAt || "") - Date.parse(a.requestedAt || ""));
-      const latest = entries[0];
-      const power = Number(latest.requestPlan && latest.requestPlan.power);
-      if (!Number.isFinite(power)) return;
+      entries.sort((a, b) => this.cacheStore.cacheTimestamp(b) - this.cacheStore.cacheTimestamp(a));
+      const latest = entries.find((entry) => {
+        const power = Number(entry.requestPlan?.power);
+        return Number.isSafeInteger(power) && power > 0 && this.cacheStore.isAvailable(entry, this.api.buildRequestPlan(power));
+      });
+      if (!latest) return;
+      const power = Number(latest.requestPlan.power);
 
-      this.dom.powerSelect.value = formatPowerInputValue(power);
+      if (savedPower === null && !this.state.activeBlock) {
+        this.dom.powerSelect.value = formatPowerInputValue(power);
+        this.savePowerInput();
+      }
       const requestPlan = this.api.buildRequestPlan(power);
-      if (!this.cacheStore.isAvailable(latest, requestPlan)) return;
-      this.applyCacheResult(latest, power, requestPlan);
+      this.applyCacheResult(latest, power, requestPlan, { preservePowerInput: savedPower !== null || Boolean(this.state.activeBlock) });
     }
 
     rerender() {
       if (this.state.kingdomList.length === 0) return;
-      const power = parsePowerInput(this.dom.powerSelect.value);
+      // The displayed snapshot survives edits and failed refreshes. A comma
+      // in a power list must not be interpreted as a thousands separator.
+      const power = this.state.currentDataPower;
       if (!Number.isFinite(power)) return;
       this.render(power, this.api.buildRequestPlan(power));
     }
@@ -4184,7 +5466,10 @@
       this.state.currentPage = this.clamp(this.state.currentPage, 1, totalPages);
       const pageRows = this.filter.paginate(this.state.filteredList, this.state.currentPage, pageSize);
 
+      this.state.dataLoadError = "";
+      this.dom.kingdomResultsCard.hidden = false;
       this.dom.filterPanel.hidden = false;
+      this.updateKingdomDataState();
       this.dom.resultMeta.hidden = false;
       this.dom.cacheInfo.hidden = false;
 
@@ -4283,6 +5568,7 @@
     }
 
     hideResults() {
+      this.dom.kingdomResultsCard.hidden = true;
       this.dom.filterPanel.hidden = true;
       this.dom.resultMeta.hidden = true;
       this.dom.cacheInfo.hidden = true;
@@ -4348,6 +5634,17 @@
       }
     }
 
+    updateKingdomDataState() {
+      const failed = Boolean(this.state.dataLoadError);
+      this.dom.kingdomDataMessage.textContent = this.state.busy ? this.t("apiLoading") :
+        this.state.dataLoadError || this.t(this.state.kingdomList.length ? "kingdomDataReady" : "kingdomDataEmpty");
+      this.dom.kingdomDataState.classList.toggle("is-error", failed);
+      this.dom.retryKingdomDataButton.hidden = !failed;
+      this.dom.retryKingdomDataButton.disabled = Boolean(this.state.busy || this.state.blockBusy);
+      this.dom.openDataSettingsButton.hidden = !failed && this.state.kingdomList.length > 0;
+      this.dom.openDataSettingsButton.disabled = Boolean(this.state.busy || this.state.blockBusy);
+    }
+
     setStatus(text, isError = false) {
       this.dom.status.hidden = false;
       this.dom.statusBody.textContent = text;
@@ -4362,31 +5659,33 @@
 
     setBusy(isBusy) {
       this.state.busy = isBusy;
-      this.dom.languageSelect.disabled = isBusy;
-      this.dom.themeSelect.disabled = isBusy;
-      this.dom.fetchButton.disabled = isBusy;
-      this.dom.refetchButton.disabled = isBusy;
-      this.dom.powerSelect.disabled = isBusy;
-      this.dom.powerCandidateSelect.disabled = isBusy;
-      this.dom.pageSizeSelect.disabled = isBusy;
-      this.dom.statusFilter.disabled = isBusy;
+      const disabled = Boolean(isBusy || this.state.blockBusy);
+      this.updateKingdomDataState();
+      this.dom.languageSelect.disabled = disabled;
+      this.dom.themeSelect.disabled = disabled;
+      this.dom.fetchButton.disabled = disabled;
+      this.dom.refetchButton.disabled = disabled;
+      this.dom.powerSelect.disabled = disabled;
+      this.dom.powerCandidateSelect.disabled = disabled;
+      this.dom.pageSizeSelect.disabled = disabled;
+      this.dom.statusFilter.disabled = disabled;
       if (this.state.statusFilterUiReady && window.jQuery) {
-        window.jQuery(this.dom.statusFilter).multipleSelect(isBusy ? "disable" : "enable");
+        window.jQuery(this.dom.statusFilter).multipleSelect(disabled ? "disable" : "enable");
       }
-      this.dom.searchInput.disabled = isBusy;
-      this.dom.kingdomRangeListInput.disabled = isBusy;
-      this.dom.scrollMinInput.disabled = isBusy;
-      this.dom.scrollMaxInput.disabled = isBusy;
-      this.dom.resetFiltersButton.disabled = isBusy;
-      this.dom.openRankChartButton.disabled = isBusy;
-      this.dom.rankChartPowerList.disabled = isBusy;
-      this.dom.refreshRankChartCacheButton.disabled = isBusy;
-      this.dom.rankChartPowerRangeInput.disabled = isBusy;
-      this.dom.rankChartKingdomInput.disabled = isBusy;
-      this.updateRankChartActionButtonsDisabledState(isBusy);
-      this.updateExportButtonDisabledState(isBusy);
+      this.dom.searchInput.disabled = disabled;
+      this.dom.kingdomRangeListInput.disabled = disabled;
+      this.dom.scrollMinInput.disabled = disabled;
+      this.dom.scrollMaxInput.disabled = disabled;
+      this.dom.resetFiltersButton.disabled = disabled;
+      this.dom.openRankChartButton.disabled = disabled;
+      this.dom.rankChartPowerList.disabled = disabled;
+      this.updateCachedPowerSelectionUI();
+      this.dom.rankChartPowerRangeInput.disabled = disabled;
+      this.dom.rankChartKingdomInput.disabled = disabled;
+      this.updateRankChartActionButtonsDisabledState(disabled);
+      this.updateExportButtonDisabledState(disabled);
 
-      if (isBusy) {
+      if (disabled) {
         this.dom.prevPageButton.disabled = true;
         this.dom.nextPageButton.disabled = true;
         return;
@@ -4402,6 +5701,7 @@
     updateExportButtonDisabledState(forceDisabled = false) {
       const hasRows = !this.dom.resultTable.hidden && this.dom.resultBody.children.length > 0;
       this.dom.exportTableImageButton.disabled = forceDisabled || this.state.exportingImage || !hasRows;
+      this.updateKingdomBlockUI();
     }
 
     formatDateTime(isoLike) {
@@ -4439,9 +5739,12 @@
       return this.t("ocrFailed", { message });
     }
 
-    applyCacheResult(cache, power, requestPlan) {
+    applyCacheResult(cache, power, requestPlan, { preservePowerInput = false } = {}) {
       this.state.kingdomList = this.filter.normalizeList(cache.kingdomList);
-      this.dom.powerSelect.value = formatPowerInputValue(power);
+      if (!preservePowerInput) {
+        this.dom.powerSelect.value = formatPowerInputValue(power);
+        this.savePowerInput();
+      }
       this.resetFilters({ preservePageSize: true, preserveKingdomSelection: true, shouldRerender: false });
       this.render(power, requestPlan);
       const requestedAtText = this.formatDateTime(cache.requestedAt);
@@ -4455,6 +5758,7 @@
         return null;
       }
       this.dom.powerSelect.value = formatPowerInputValue(parsed);
+      this.savePowerInput();
       return parsed;
     }
 
@@ -4509,11 +5813,12 @@
 
     if (suffix === "B") {
       if (match[1].includes(".") && match[1].split(".")[1].length > 1) return null;
-      return Math.round(numberPart * 1000);
+      const power = Math.round(numberPart * 1000);
+      return Number.isSafeInteger(power) ? power : null;
     }
 
     if (match[1].includes(".")) return null;
-    return Math.round(numberPart);
+    return Number.isSafeInteger(numberPart) ? numberPart : null;
   }
 
   function parsePowerRangeInput(rawValue) {
@@ -4522,17 +5827,12 @@
       .replace(/[〜～–—]/g, "-");
     if (!text) return null;
 
-    const compact = text.replace(/\s+/g, "").toUpperCase();
-    const rangeMatch = compact.match(/^(\d+(?:\.\d+)?)([BM]?)-(\d+(?:\.\d+)?)([BM]?)$/);
-    if (rangeMatch) {
-      const suffix = rangeMatch[2] || rangeMatch[4] || "M";
-      const start = parsePowerNumberWithSuffix(rangeMatch[1], rangeMatch[2] || suffix);
-      const end = parsePowerNumberWithSuffix(rangeMatch[3], rangeMatch[4] || suffix);
-      if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
-      const min = Math.min(start, end);
-      const max = Math.max(start, end);
+    const rangeEndpoints = parsePowerRangeEndpoints(text);
+    if (rangeEndpoints) {
+      const [min, max] = rangeEndpoints;
       const powers = [];
       const first = Math.ceil(min / 100) * 100;
+      if (!Number.isSafeInteger(first) || !Number.isSafeInteger(max) || max - first >= CONFIG.maxChartPowers * 100) return null;
       for (let value = first; value <= max; value += 100) {
         powers.push(value);
       }
@@ -4540,7 +5840,7 @@
     }
 
     const tokens = text.toUpperCase().split(/[,\s/]+/).filter(Boolean);
-    if (tokens.length === 0) return null;
+    if (!tokens.length || tokens.length > CONFIG.maxChartPowers) return null;
     const powers = [];
     for (const token of tokens) {
       const parsed = parsePowerInput(token);
@@ -4548,6 +5848,20 @@
       powers.push(parsed);
     }
     return powers;
+  }
+
+  function parsePowerRangeEndpoints(rawValue) {
+    const text = String(rawValue || "")
+      .trim()
+      .replace(/[〜～–—]/g, "-");
+    const compact = text.replace(/\s+/g, "").toUpperCase();
+    const rangeMatch = compact.match(/^(\d+(?:\.\d+)?)([BM]?)-(\d+(?:\.\d+)?)([BM]?)$/);
+    if (!rangeMatch) return null;
+    const suffix = rangeMatch[2] || rangeMatch[4] || "M";
+    const start = parsePowerNumberWithSuffix(rangeMatch[1], rangeMatch[2] || suffix);
+    const end = parsePowerNumberWithSuffix(rangeMatch[3], rangeMatch[4] || suffix);
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) return null;
+    return start < end ? [start, end] : [end, start];
   }
 
   function parseRankChartKingdomSelection(rawValue) {
@@ -4587,10 +5901,11 @@
     if (!Number.isFinite(numberPart) || numberPart <= 0) return null;
     if (normalizedSuffix === "B") {
       if (raw.includes(".") && raw.split(".")[1].length > 1) return null;
-      return Math.round(numberPart * 1000);
+      const power = Math.round(numberPart * 1000);
+      return Number.isSafeInteger(power) ? power : null;
     }
     if (raw.includes(".")) return null;
     if (normalizedSuffix !== "M") return null;
-    return Math.round(numberPart);
+    return Number.isSafeInteger(numberPart) ? numberPart : null;
   }
 })();

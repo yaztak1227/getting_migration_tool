@@ -142,17 +142,17 @@ test.describe("ranking page", () => {
         items: {
           1000: buildCacheForBrowser(1000, [
             { kingdomId: 1780, rank: 10, num: 90, status: 1 },
-            { kingdomId: 1805, rank: 40, num: 90, status: 1 },
-            { kingdomId: 1910, rank: 70, num: 90, status: 1 },
-            { kingdomId: 2040, rank: 90, num: 90, status: 1 },
-            { kingdomId: 2110, rank: 120, num: 90, status: 1 },
+            { kingdomId: 1805, rank: 50, num: 90, status: 1 },
+            { kingdomId: 1910, rank: 49, num: 90, status: 1 },
+            { kingdomId: 2040, rank: 48, num: 90, status: 1 },
+            { kingdomId: 2110, rank: 47, num: 90, status: 1 },
           ]),
           1100: buildCacheForBrowser(1100, [
             { kingdomId: 1780, rank: 14, num: 90, status: 1 },
-            { kingdomId: 1805, rank: 65, num: 90, status: 1 },
-            { kingdomId: 1910, rank: 125, num: 90, status: 1 },
-            { kingdomId: 2040, rank: 96, num: 90, status: 1 },
-            { kingdomId: 2110, rank: 150, num: 90, status: 1 },
+            { kingdomId: 1805, rank: 1, num: 90, status: 1 },
+            { kingdomId: 1910, rank: 1, num: 90, status: 1 },
+            { kingdomId: 2040, rank: 2, num: 90, status: 1 },
+            { kingdomId: 2110, rank: 3, num: 90, status: 1 },
           ]),
         },
       };
@@ -183,13 +183,16 @@ test.describe("ranking page", () => {
     await page.goto("/ranking/1.0-1.1B/1780,1805,1910,2040,2110");
     await expect(page.locator(".rank-chart-canvas-wrap")).toHaveCount(5);
 
-    const yAxisMaxes = await page.evaluate(() =>
-      [...document.querySelectorAll("#rankChartCanvasList canvas")].map((canvas) =>
-        window.Chart.getChart(canvas).options.scales.y.max
-      )
+    const chartState = await page.evaluate(() =>
+      [...document.querySelectorAll("#rankChartCanvasList canvas")].map((canvas) => ({
+        yAxisMax: window.Chart.getChart(canvas).options.scales.y.max,
+        aria: canvas.getAttribute("aria-label"),
+      }))
     );
 
-    expect(yAxisMaxes).toEqual([56, 56, 56, 56, 56]);
+    expect(chartState.map(({ yAxisMax }) => yAxisMax)).toEqual([50, 50, 50, 50, 50]);
+    expect(chartState[0].aria).toContain("Unavailable");
+    expect(chartState.slice(1).every(({ aria }) => !aria.includes("Unavailable"))).toBe(true);
   });
 
   test("carries more than four kingdom IDs from the search page into the ranking URL", async ({ page }) => {
@@ -238,6 +241,7 @@ test.describe("ranking page", () => {
     await page.reload();
 
     await page.locator("#rankChartCacheOptionsSummary").click();
+    await page.locator("#settingsTabData").click();
     await page.locator("#powerSelect").fill("1.0B 1.1B");
     await page.locator("#kingdomRangeListInput").fill("1780 1805 1910 2040 2110");
     await page.locator("#openRankChartButton").click();
@@ -347,5 +351,112 @@ test.describe("ranking page", () => {
     await expect(page.locator("#rankChartPage")).toBeVisible();
     await expect(page.locator("#rankChartPowerRangeInput")).toHaveValue("1.0-1.2B");
     await expect(page.locator("#rankChartKingdomInput")).toHaveValue("1780,1805");
+  });
+
+  test("moves power bounds with cached-threshold arrows without crossing", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const row = { kingdomId: 1780, rank: 10, num: 90, status: 1 };
+      localStorage.setItem("lm_migration_cache_store_v1", JSON.stringify({
+        items: {
+          1000: buildCacheForBrowser(1000, [row]),
+          1100: buildCacheForBrowser(1100, [{ ...row, rank: 14 }]),
+          1200: buildCacheForBrowser(1200, [{ ...row, rank: 18 }]),
+        },
+      }));
+
+      function buildCacheForBrowser(power, kingdomList) {
+        return {
+          requestedAt: new Date().toISOString(),
+          requestPlan: { power, num: 90, status: 0, order: 1, url: "/api/migration", method: "POST" },
+          requestPayload: { power, num: 90, status: 0, order: 1 },
+          kingdomList,
+        };
+      }
+    });
+
+    await page.goto("/ranking/1.0-1.2B/1780");
+    const minPrevious = page.locator("#rankChartPowerMinPreviousButton");
+    const minNext = page.locator("#rankChartPowerMinNextButton");
+    const maxPrevious = page.locator("#rankChartPowerMaxPreviousButton");
+    const maxNext = page.locator("#rankChartPowerMaxNextButton");
+    await expect(minPrevious).toBeDisabled();
+    await expect(minNext).toBeEnabled();
+    await expect(maxPrevious).toBeEnabled();
+    await expect(maxNext).toBeDisabled();
+
+    await minNext.click();
+    await expect(page.locator("#rankChartPowerMinValue")).toHaveValue("1.1B");
+    await expect(page).toHaveURL(/power=1\.1B-1\.2B/);
+    await expect(maxPrevious).toBeDisabled();
+    await expect(minNext).toBeDisabled();
+
+    await minPrevious.click();
+    await expect(page.locator("#rankChartPowerMinValue")).toHaveValue("1.0B");
+    await maxPrevious.click();
+    await expect(page.locator("#rankChartPowerMaxValue")).toHaveValue("1.1B");
+    await maxNext.click();
+    await expect(page.locator("#rankChartPowerMaxValue")).toHaveValue("1.2B");
+    await expect(page).toHaveURL(/power=1\.0B-1\.2B/);
+  });
+
+  test("keeps a non-100M cached threshold in the arrow URL and bound fields", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const row = { kingdomId: 1780, rank: 10, num: 90, status: 1 };
+      localStorage.setItem("lm_migration_cache_store_v1", JSON.stringify({
+        items: {
+          1000: buildCacheForBrowser(1000, [row]),
+          1050: buildCacheForBrowser(1050, [{ ...row, rank: 12 }]),
+          1200: buildCacheForBrowser(1200, [{ ...row, rank: 18 }]),
+        },
+      }));
+
+      function buildCacheForBrowser(power, kingdomList) {
+        return {
+          requestedAt: new Date().toISOString(),
+          requestPlan: { power, num: 90, status: 0, order: 1, url: "/api/migration", method: "POST" },
+          requestPayload: { power, num: 90, status: 0, order: 1 },
+          kingdomList,
+        };
+      }
+    });
+
+    await page.goto("/ranking/1.0-1.2B/1780");
+    await page.locator("#rankChartPowerMinNextButton").click();
+    await expect(page.locator("#rankChartPowerMinValue")).toHaveValue("1050M");
+    await expect(page).toHaveURL(/power=1050M-1\.2B/);
+
+    await page.reload();
+    await expect(page.locator("#rankChartPowerMinValue")).toHaveValue("1050M");
+    await expect(page.locator("#rankChartPowerMaxValue")).toHaveValue("1.2B");
+  });
+
+  test("keeps an arrow range in the URL when no 100M chart band can be drawn", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => {
+      const row = { kingdomId: 1780, rank: 10, num: 90, status: 1 };
+      localStorage.setItem("lm_migration_cache_store_v1", JSON.stringify({
+        items: {
+          500: buildCacheForBrowser(500, [row]),
+          550: buildCacheForBrowser(550, [{ ...row, rank: 12 }]),
+          600: buildCacheForBrowser(600, [{ ...row, rank: 14 }]),
+        },
+      }));
+
+      function buildCacheForBrowser(power, kingdomList) {
+        return {
+          requestedAt: new Date().toISOString(),
+          requestPlan: { power, num: 90, status: 0, order: 1, url: "/api/migration", method: "POST" },
+          requestPayload: { power, num: 90, status: 0, order: 1 },
+          kingdomList,
+        };
+      }
+    });
+
+    await page.goto("/ranking/500M-600M/1780");
+    await page.locator("#rankChartPowerMinNextButton").click();
+    await expect(page.locator("#rankChartPowerMinValue")).toHaveValue("550M");
+    await expect(page).toHaveURL(/power=550M-600M/);
   });
 });

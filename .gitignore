@@ -27,7 +27,9 @@ playwright-*.png
 *.pem
 
 # lambda deployment work area
-/lambda-work/
+/lambda-work/*
+!/lambda-work/lambda-handler.js
+!/lambda-work/build-lambda-package.sh
 
 # debug
 npm-debug.log*

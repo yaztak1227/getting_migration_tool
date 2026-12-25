@@ -53,6 +53,8 @@ test.describe("cache storage", () => {
       );
     });
 
+    await page.locator("#rankChartCacheOptionsSummary").click();
+    await page.locator("#settingsTabData").click();
     await page.locator("#powerSelect").fill("4.2B");
     await page.locator("#fetchButton").click();
 

@@ -14,13 +14,87 @@ function makeStore(ids = [1414, 1266, 1738], bands = 4) {
       requestPlan: { power, num: 90, status: 0, order: 1, url: '/api/migration', method: 'POST' },
       kingdomList: ids.map((kingdomId, row) => ({
         kingdomId,
+        // Rank values normally fall as the power threshold rises.  Keep the
+        // fixture aligned with that invariant so the positive-to-positive
+        // bands remain exact under the rank-0 lower-bound rules.
         rank: kingdomId === 1414 ? [10, 10, 5, 0, 7][index] ?? 7 :
-          kingdomId === 1266 ? [10, 14, 20, 30, 40][index] ?? 40 : 20 + index * (row % 8),
+          kingdomId === 1266 ? [40, 36, 30, 20, 10][index] ?? 10 :
+            20 + (bands - index) * (row % 8),
         num: 90, status: 1,
       })),
     };
   }
   return { items };
+}
+
+function makeRankBoundStore({ missingPower = false, missingKingdom = false } = {}) {
+  const rows = [
+    [1473, 0, 11],   // at least 51 - 11 = 40 players
+    [1475, 0, 28],   // at least 51 - 28 = 23 players
+    [1480, 0, 0],    // two out-of-rank endpoints: unavailable
+    [1485, 50, 10],  // ordinary confirmed difference: 40 players
+    [1490, 10, 20],  // rank inversion: unavailable
+    [1495, 50, 10],  // removed below to exercise an absent kingdom row
+  ];
+  const makeCache = (power, index) => ({
+    requestedAt: new Date().toISOString(),
+    requestPlan: { power, num: 90, status: 0, order: 1, url: '/api/migration', method: 'POST' },
+    kingdomList: rows
+      .filter(([kingdomId]) => !(missingKingdom && power === 1400 && kingdomId === 1495))
+      .map(([kingdomId, current, next]) => ({
+        kingdomId,
+        rank: index === 0 ? current : next,
+        num: 90,
+        status: 1,
+      })),
+  });
+  const items = { 1300: makeCache(1300, 0), 1400: makeCache(1400, 1) };
+  if (missingPower) delete items[1400];
+  return { items };
+}
+
+function makeWideMinimumStore() {
+  const items = {};
+  for (let index = 0; index <= 75; index += 1) {
+    const power = 500 + index * 100;
+    items[power] = {
+      requestedAt: new Date().toISOString(),
+      requestPlan: { power, num: 90, status: 0, order: 1, url: '/api/migration', method: 'POST' },
+      kingdomList: [
+        { kingdomId: 1473, rank: index === 0 ? 0 : index === 1 ? 11 : 10, num: 90, status: 1 },
+        { kingdomId: 1475, rank: index === 0 ? 0 : index === 1 ? 28 : 27, num: 90, status: 1 },
+      ],
+    };
+  }
+  return { items };
+}
+
+function makeInvalidRankStore() {
+  const requestPlan = (power) => ({ power, num: 90, status: 0, order: 1, url: '/api/migration', method: 'POST' });
+  return {
+    items: {
+      1300: {
+        requestedAt: new Date().toISOString(),
+        requestPlan: requestPlan(1300),
+        kingdomList: [
+          { kingdomId: 1496, rank: 0, num: 90, status: 1 },
+          { kingdomId: 1497, num: 90, status: 1 },
+          { kingdomId: 1498, rank: -1, num: 90, status: 1 },
+          { kingdomId: 1499, rank: 10, num: 90, status: 1 },
+        ],
+      },
+      1400: {
+        requestedAt: new Date().toISOString(),
+        requestPlan: requestPlan(1400),
+        kingdomList: [
+          { kingdomId: 1496, rank: 51, num: 90, status: 1 },
+          { kingdomId: 1497, rank: 11, num: 90, status: 1 },
+          { kingdomId: 1498, rank: 10, num: 90, status: 1 },
+          { kingdomId: 1499, rank: 5, num: 90, status: 1 },
+        ],
+      },
+    },
+  };
 }
 
 async function openCached(page, { store = makeStore(), ids = '1414,1266,1738', power = '1.0-1.4B' } = {}) {
@@ -67,6 +141,21 @@ async function exportFile(page) {
   return { name: download.suggestedFilename(), data };
 }
 
+async function exportLinkedFiles(page, expectedCount) {
+  await page.locator('#exportRankChartsImageButton').click();
+  await expect(page.locator('#rankChartStatus')).toContainText('Choose each split PNG');
+  const links = page.locator('#rankChartDownloadLinks a');
+  await expect(links).toHaveCount(expectedCount);
+  const outputs = [];
+  for (let index = 0; index < expectedCount; index += 1) {
+    const pending = page.waitForEvent('download');
+    await links.nth(index).click();
+    const download = await pending;
+    outputs.push({ name: download.suggestedFilename(), data: await fs.readFile(await download.path()) });
+  }
+  return outputs;
+}
+
 function pngSize(data) {
   expect(data.subarray(1, 4).toString()).toBe('PNG');
   return { width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
@@ -89,12 +178,12 @@ test('preserves counts and gaps across four tabs, themes, keyboard navigation an
   page.on('pageerror', (error) => errors.push(error.message));
   await openCached(page);
   expect(await page.evaluate(() => Object.values(Chart.instances).map((chart) => chart.data.datasets[0].data)))
-    .toEqual([[4, 6, 10, 10], [0, 5, 0, 0], [2, 2, 2, 2]]);
+    .toEqual([[4, 6, 10, 10], [0, 5, 0, 44], [2, 2, 2, 2]]);
   await page.locator('#rankChartTabHeatmapH').click();
   await expect(page.locator('.rank-heatmap-wrap')).toHaveCount(1);
   expect(await page.locator('canvas table tr').allTextContents()).toEqual([
     'Kingdom ID1.0 B - 1.1 B1.1 B - 1.2 B1.2 B - 1.3 B1.3 B - 1.4 B',
-    'K1266461010', 'K141405UnavailableUnavailable', 'K17382222',
+    'K1266461010', 'K141405Unavailable≥44 players', 'K17382222',
   ]);
   const ocean = await page.locator('.rank-heatmap-wrap canvas').evaluate((canvas) => canvas.toDataURL());
   for (const theme of ['ivory', 'forest', 'graphite', 'sunset', 'lavender', 'lagoon', 'rosewood']) {
@@ -106,7 +195,7 @@ test('preserves counts and gaps across four tabs, themes, keyboard navigation an
   await expect(page.locator('#rankChartTabHeatmapV')).toHaveAttribute('aria-selected', 'true');
   expect(await page.locator('canvas table tr th[scope="row"]').allTextContents()).toEqual(['K1266', 'K1414', 'K1738']);
   await page.locator('#languageSelect').selectOption('ja');
-  await expect(page.locator('#rankChartTabHeatmapV')).toHaveText('H縦');
+  await expect(page.locator('#rankChartTabHeatmapV')).toHaveText('パワー帯別');
   await expect(page.locator('canvas')).toHaveAttribute('aria-label', /3王国/);
   await page.locator('#rankChartTabHeatmapV').press('Home');
   await expect(page.locator('.rank-chart-canvas-wrap')).toHaveCount(3);
@@ -114,9 +203,9 @@ test('preserves counts and gaps across four tabs, themes, keyboard navigation an
   expect(await page.evaluate(() => Object.values(Chart.instances).map((chart) => ({ type: chart.config.type,
     values: chart.data.datasets[0].data, max: chart.options.scales.y.max }))))
     .toEqual([
-      { type: 'line', values: [4, 6, 10, 10], max: 11 },
-      { type: 'line', values: [0, 5, 0, 0], max: 11 },
-      { type: 'line', values: [2, 2, 2, 2], max: 11 },
+      { type: 'line', values: [4, 6, 10, 10], max: 45 },
+      { type: 'line', values: [0, 5, 0, 44], max: 45 },
+      { type: 'line', values: [2, 2, 2, 2], max: 45 },
     ]);
   await assertCacheUntouched(page);
   expect(errors).toEqual([]);
@@ -129,9 +218,148 @@ test('keeps missing cache and absent kingdoms distinct from genuine zero counts'
   await openCached(page, { store });
   await page.locator('#rankChartTabHeatmapH').click();
   const row = page.locator('canvas table tr').filter({ has: page.locator('th[scope="row"]', { hasText: 'K1414' }) });
-  expect(await row.locator('td').allTextContents()).toEqual(['0', 'Unavailable', 'Unavailable', 'Unavailable']);
+  expect(await row.locator('td').allTextContents()).toEqual(['0', 'Unavailable', 'Unavailable', '≥44 players']);
   const absent = page.locator('canvas table tr').filter({ has: page.locator('th[scope="row"]', { hasText: 'K1738' }) });
   expect(await absent.locator('td').allTextContents()).toEqual(['Unavailable', 'Unavailable', 'Unavailable', '2']);
+  await assertCacheUntouched(page);
+});
+
+test('treats rank zero as a lower bound consistently across charts, tables, tooltips and exports', async ({ page }) => {
+  const ids = '1473,1475,1480,1485,1490,1495';
+  await openCached(page, { store: makeRankBoundStore({ missingKingdom: true }), ids, power: '1.3-1.4B' });
+
+  const chartData = await page.evaluate(() => Object.values(Chart.instances).map((chart) => ({
+    data: chart.data.datasets[0].data,
+    aria: chart.canvas.getAttribute('aria-label'),
+    minimumTooltip: chart.options.plugins.tooltip.callbacks.label({ dataIndex: 0, parsed: { y: chart.data.datasets[0].data[0] } }),
+    unavailableTooltip: chart.options.plugins.tooltip.callbacks.label({ dataIndex: 0, parsed: { y: 0 } }),
+  })));
+  expect(chartData.map((item) => item.data)).toEqual([
+    [40], [23], [0], [40], [0], [0],
+  ]);
+  expect(chartData[0].aria).toContain('≥40 players');
+  expect(chartData[0].minimumTooltip).toBe('≥40 players');
+  expect(chartData[2].aria).toContain('Unavailable');
+  expect(chartData[2].unavailableTooltip).toBe('Unavailable');
+
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    window.__heatmapTotalLabels = [];
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+      if (String(value).includes(' / ')) window.__heatmapTotalLabels.push(String(value));
+      return original.call(this, value, ...args);
+    };
+  });
+  await page.locator('#rankChartTabHeatmapH').click();
+  const screenTotalLabels = await page.evaluate(() => window.__heatmapTotalLabels);
+  expect(screenTotalLabels).toContain('Unavailable / —');
+  expect(screenTotalLabels).not.toContain('≥0* / —');
+  const rows = page.locator('canvas table tr');
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1473' }) }).locator('td').allTextContents())
+    .toEqual(['≥40 players']);
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1475' }) }).locator('td').allTextContents())
+    .toEqual(['≥23 players']);
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1480' }) }).locator('td').allTextContents())
+    .toEqual(['Unavailable']);
+  const unavailableTotal = await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1480' }) }).locator('th[scope="row"]')
+    .getAttribute('aria-label');
+  expect(unavailableTotal).toContain('Unavailable');
+  expect(unavailableTotal).not.toContain('≥0*');
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1485' }) }).locator('td').allTextContents())
+    .toEqual(['40']);
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1490' }) }).locator('td').allTextContents())
+    .toEqual(['Unavailable']);
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1495' }) }).locator('td').allTextContents())
+    .toEqual(['Unavailable']);
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1473' }) }).locator('th[scope="row"]')
+    .getAttribute('aria-label')).toContain('≥40');
+
+  const tooltipPoint = await page.locator('.rank-heatmap-wrap canvas').evaluate((canvas) => {
+    const rect = canvas.getBoundingClientRect();
+    const width = parseFloat(canvas.style.width) || rect.width;
+    const height = parseFloat(canvas.style.height) || rect.height;
+    return { x: rect.left + (76 + 20) * rect.width / width, y: rect.top + (82 + 17) * rect.height / height };
+  });
+  await page.mouse.move(tooltipPoint.x, tooltipPoint.y);
+  await expect(page.locator('.rank-heatmap-tooltip')).toContainText('≥40 players');
+
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    window.__lowerBoundMarks = [];
+    CanvasRenderingContext2D.prototype.fillText = function (value, ...args) {
+      if (String(value).includes('≥')) window.__lowerBoundMarks.push(String(value));
+      return original.call(this, value, ...args);
+    };
+  });
+  for (const type of ['bar', 'line', 'heatmap-h', 'heatmap-v']) {
+    await page.locator(`[role="tab"][data-chart-type="${type}"]`).click();
+    await exportFile(page);
+    expect(await page.evaluate(() => window.__lowerBoundMarks)).toEqual(expect.arrayContaining(['≥40', '≥23']));
+    await page.evaluate(() => { window.__lowerBoundMarks.length = 0; });
+  }
+  const exportedTotalLabels = await page.evaluate(() => window.__heatmapTotalLabels);
+  expect(exportedTotalLabels).toContain('Unavailable / —');
+  expect(exportedTotalLabels).not.toContain('≥0* / —');
+  await assertCacheUntouched(page);
+});
+
+test('shortens minimum markers when 75 bands do not fit their full labels', async ({ page }) => {
+  await openCached(page, { store: makeWideMinimumStore(), ids: '1473,1475', power: '500M-8.0B' });
+  await page.evaluate(() => {
+    const original = CanvasRenderingContext2D.prototype.fillText;
+    window.__minimumCellMarks = [];
+    CanvasRenderingContext2D.prototype.fillText = function (value, x, y, ...args) {
+      window.__minimumCellMarks.push({ value: String(value), x, y });
+      return original.call(this, value, x, y, ...args);
+    };
+  });
+  await page.locator('#rankChartTabHeatmapH').click();
+  const screenCellMarks = await page.locator('.rank-heatmap-wrap canvas').evaluate((canvas) => {
+    const width = parseFloat(canvas.style.width) || canvas.getBoundingClientRect().width;
+    const gridRight = width - 160;
+    return window.__minimumCellMarks
+      .filter(({ x, y }) => x >= 76 && x <= gridRight && y >= 82 && y < 82 + 34 * 2)
+      .map(({ value }) => value);
+  });
+  expect(screenCellMarks).toContain('≥');
+  expect(screenCellMarks).not.toContain('≥40');
+  expect(screenCellMarks).not.toContain('≥23');
+  const rows = page.locator('canvas table tr');
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1473' }) }).locator('td').first().textContent())
+    .toBe('≥40 players');
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1475' }) }).locator('td').first().textContent())
+    .toBe('≥23 players');
+
+  await page.evaluate(() => { window.__minimumCellMarks.length = 0; });
+  await exportFile(page);
+  const exportCellMarks = await page.evaluate(() => window.__minimumCellMarks
+    .filter(({ x, y }) => x >= 76 && x <= 1280 && y >= 142 && y < 142 + 34 * 2)
+    .map(({ value }) => value));
+  expect(exportCellMarks).toContain('≥');
+  expect(exportCellMarks).not.toContain('≥40');
+  expect(exportCellMarks).not.toContain('≥23');
+  await assertCacheUntouched(page);
+});
+
+test('does not turn invalid or out-of-range ranks into rank-zero lower bounds', async ({ page }) => {
+  await openCached(page, { store: makeInvalidRankStore(), ids: '1496,1497,1498,1499', power: '1.3-1.4B' });
+  expect(await page.evaluate(() => Object.values(Chart.instances).map((chart) => ({
+    data: chart.data.datasets[0].data,
+    aria: chart.canvas.getAttribute('aria-label'),
+  })))).toEqual([
+    { data: [0], aria: expect.stringContaining('Unavailable') },
+    { data: [0], aria: expect.stringContaining('Unavailable') },
+    { data: [0], aria: expect.stringContaining('Unavailable') },
+    { data: [5], aria: expect.not.stringContaining('Unavailable') },
+  ]);
+  await page.locator('#rankChartTabHeatmapH').click();
+  const rows = page.locator('canvas table tr');
+  for (const id of [1496, 1497, 1498]) {
+    expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: `K${id}` }) }).locator('td').first().textContent())
+      .toBe('Unavailable');
+  }
+  expect(await rows.filter({ has: page.locator('th[scope="row"]', { hasText: 'K1499' }) }).locator('td').first().textContent())
+    .toBe('5');
   await assertCacheUntouched(page);
 });
 
@@ -158,31 +386,45 @@ for (const type of ['bar', 'line', 'heatmap-h', 'heatmap-v']) {
 }
 
 for (const type of ['bar', 'line', 'heatmap-h', 'heatmap-v']) {
-  test(`exports all pages as valid PNGs in ZIP for ${type}`, async ({ page }) => {
-    const ids = Array.from({ length: type.startsWith('heatmap') ? 46 : 5 }, (_, i) => 1266 + i);
+  test(`exports all pages as valid PNGs for ${type}`, async ({ page }) => {
+    const ids = Array.from({ length: type === 'heatmap-h' ? 70 : type === 'heatmap-v' ? 85 : 5 }, (_, i) => 1266 + i);
     await openCached(page, { store: makeStore(ids), ids: ids.join(',') });
     await page.locator(`[role="tab"][data-chart-type="${type}"]`).click();
-    const output = await exportFile(page);
-    expect(output.name).toMatch(/\.zip$/);
-    const images = await zipImages(page, output.data);
-    expect(images).toHaveLength(type.startsWith('heatmap') ? 2 : 1);
-    for (const image of images) {
-      expect(image.name).toMatch(/-part-\d{2}\.png$/);
-      expect(image.width).toBe(2880);
-      expect(image.height).toBeGreaterThan(300);
+    if (type.startsWith('heatmap')) {
+      const outputs = await exportLinkedFiles(page, 2);
+      for (const output of outputs) {
+        expect(output.name).toMatch(/-part-\d{2}\.png$/);
+        const size = pngSize(output.data);
+        expect(size.width).toBe(2880);
+        expect(size.height).toBeGreaterThan(300);
+        expect(size.height).toBeLessThanOrEqual(5000);
+      }
+    } else {
+      const output = await exportFile(page);
+      expect(output.name).toMatch(/\.zip$/);
+      const images = await zipImages(page, output.data);
+      expect(images).toHaveLength(1);
+      for (const image of images) {
+        expect(image.name).toMatch(/-part-\d{2}\.png$/);
+        expect(image.width).toBe(2880);
+        expect(image.height).toBeGreaterThan(300);
+      }
     }
     await assertCacheUntouched(page);
   });
 }
 
-test('displays more than 70 power bands together and only splits the exported images', async ({ page }) => {
-  await openCached(page, { store: makeStore([1266, 1414], 71), ids: '1266,1414', power: '1.0-8.1B' });
+test('displays and exports all power bands in one horizontal PNG', async ({ page }) => {
+  await openCached(page, { store: makeStore([1266, 1414], 130), ids: '1266,1414', power: '1.0-14.0B' });
   await page.locator('#rankChartTabHeatmapH').click();
   await expect(page.locator('.rank-heatmap-wrap')).toHaveCount(1);
   expect(await page.locator('canvas table tr').filter({ has: page.locator('th[scope="col"]') }).evaluateAll((rows) =>
-    rows.map((row) => row.children.length - 1))).toEqual([71]);
+    rows.map((row) => row.children.length - 1))).toEqual([130]);
   const output = await exportFile(page);
-  expect(await zipImages(page, output.data)).toHaveLength(2);
+  expect(output.name).toMatch(/\.png$/);
+  expect(pngSize(output.data).width).toBe(2880);
+  expect(pngSize(output.data).height).toBeLessThanOrEqual(5000);
+  await expect(page.locator('#rankChartDownloadLinks a')).toHaveCount(0);
   await assertCacheUntouched(page);
 });
 
@@ -232,6 +474,8 @@ test('returns to search filters and preserves the table PNG export', async ({ pa
 
 test('loads the local renderer when index.html is opened directly without a server', async ({ page }) => {
   await page.goto(require('node:url').pathToFileURL(path.resolve(__dirname, '../index.html')).href);
+  await expect(page.locator('#kingdomRangeListInput')).toBeVisible();
+  await page.locator('#openDataSettingsButton').click();
   await expect(page.locator('#fetchButton')).toBeVisible();
   await expect.poll(() => page.evaluate(() => typeof window.MigrationHeatmap)).toBe('function');
   expect(await page.locator('#rankChartTabs [role="tab"]').count()).toBe(4);
@@ -255,9 +499,9 @@ test('sort list applies all six orders to all four graphs and exported PNGs with
     'kingdom-asc': ['K1266', 'K1414', 'K1738'],
     'kingdom-desc': ['K1738', 'K1414', 'K1266'],
     'total-desc': ['K1266', 'K1738', 'K1414'],
-    'total-asc': ['K1414', 'K1738', 'K1266'],
+    'total-asc': ['K1738', 'K1266', 'K1414'],
     'average-desc': ['K1266', 'K1738', 'K1414'],
-    'average-asc': ['K1414', 'K1738', 'K1266'],
+    'average-asc': ['K1738', 'K1266', 'K1414'],
   };
   for (const type of ['bar', 'line', 'heatmap-h', 'heatmap-v']) {
     await page.locator(`[role="tab"][data-chart-type="${type}"]`).click();
@@ -283,8 +527,8 @@ test('sort list applies all six orders to all four graphs and exported PNGs with
   await assertCacheUntouched(page);
 });
 
-test('keeps the selected sort across heatmap ZIP page boundaries', async ({ page }) => {
-  const ids = Array.from({ length: 46 }, (_, i) => 1266 + i);
+test('keeps the selected sort across horizontal heatmap page boundaries', async ({ page }) => {
+  const ids = Array.from({ length: 70 }, (_, i) => 1266 + i);
   await openCached(page, { store: makeStore(ids), ids: ids.join(',') });
   await page.locator('#rankChartTabHeatmapH').click();
   await page.locator('#rankChartSortSelect').selectOption('kingdom-desc');
@@ -299,8 +543,7 @@ test('keeps the selected sort across heatmap ZIP page boundaries', async ({ page
       return capture(element, options);
     };
   });
-  const output = await exportFile(page);
-  expect(await zipImages(page, output.data)).toHaveLength(2);
+  await exportLinkedFiles(page, 2);
   expect(await page.evaluate(() => window.__sortExportOrders.flat())).toEqual(expected);
   await assertCacheUntouched(page);
 });
@@ -328,7 +571,7 @@ for (const type of ['bar', 'line']) {
   });
 }
 
-test('shows 1-10B in one heatmap for both orientations while preserving all bands and export pages', async ({ page }) => {
+test('shows 1-10B in one PNG for both orientations while preserving all bands', async ({ page }) => {
   const ids = Array.from({ length: 45 }, (_, i) => 1266 + i);
   await openCached(page, { store: makeStore(ids, 90), ids: ids.join(','), power: '1.0-10.0B' });
   for (const type of ['heatmap-h', 'heatmap-v']) {
@@ -339,7 +582,43 @@ test('shows 1-10B in one heatmap for both orientations while preserving all band
     expect(await page.locator('canvas table th[scope="col"]').count()).toBe(91);
     expect(await page.locator('canvas table th[scope="col"]').last().textContent()).toBe('9.9 B - 10.0 B');
     const output = await exportFile(page);
-    expect(await zipImages(page, output.data)).toHaveLength(2);
+    expect(output.name).toMatch(/\.png$/);
+    expect(pngSize(output.data).width).toBe(2880);
+    expect(pngSize(output.data).height).toBeLessThanOrEqual(5000);
+  }
+  await assertCacheUntouched(page);
+});
+
+test('splits vertical heatmap columns into numbered PNG links while retaining every band', async ({ page }) => {
+  const ids = Array.from({ length: 85 }, (_, i) => 1266 + i);
+  await openCached(page, { store: makeStore(ids, 130), ids: ids.join(','), power: '1.0-14.0B' });
+  await page.locator('#rankChartTabHeatmapV').click();
+  await expect(page.locator('.rank-heatmap-wrap')).toHaveCount(1);
+  expect(await page.locator('canvas table th[scope="row"]').count()).toBe(85);
+  expect(await page.locator('canvas table th[scope="col"]').count()).toBe(131);
+  await page.evaluate(() => {
+    const capture = window.html2canvas;
+    window.__verticalHeatmapPages = [];
+    window.html2canvas = async (element, options) => {
+      const table = element.querySelector('canvas table');
+      window.__verticalHeatmapPages.push({
+        rows: [...table.querySelectorAll('th[scope="row"]')].map((th) => th.textContent),
+        columns: table.querySelectorAll('th[scope="col"]').length,
+      });
+      return capture(element, options);
+    };
+  });
+  const outputs = await exportLinkedFiles(page, 2);
+  const expected = ids.map((id) => `K${id}`);
+  expect(await page.evaluate(() => window.__verticalHeatmapPages)).toEqual([
+    { rows: expected.slice(0, 80), columns: 131 },
+    { rows: expected.slice(80), columns: 131 },
+  ]);
+  for (const [index, output] of outputs.entries()) {
+    expect(output.name).toMatch(new RegExp(`-part-0${index + 1}\\.png$`));
+    const size = pngSize(output.data);
+    expect(size.width).toBe(2880);
+    expect(size.height).toBeLessThanOrEqual(5000);
   }
   await assertCacheUntouched(page);
 });
@@ -368,9 +647,9 @@ for (const type of ['bar', 'line', 'heatmap-h', 'heatmap-v']) {
           'kingdom-asc': ['K1266', 'K1414', 'K1738'],
           'kingdom-desc': ['K1738', 'K1414', 'K1266'],
           'total-desc': ['K1266', 'K1738', 'K1414'],
-          'total-asc': ['K1414', 'K1738', 'K1266'],
+          'total-asc': ['K1738', 'K1266', 'K1414'],
           'average-desc': ['K1266', 'K1738', 'K1414'],
-          'average-asc': ['K1414', 'K1738', 'K1266'],
+          'average-asc': ['K1738', 'K1266', 'K1414'],
         };
         expect(await page.locator('#rankChartCanvasList canvas').evaluateAll((canvases) =>
           canvases.map((canvas) => Chart.getChart(canvas).options.plugins.title.text.match(/K\d+$/)[0])))
@@ -489,6 +768,36 @@ test('kingdom tags restore all-hidden and legacy query notation and can show a k
   await assertCacheUntouched(page);
 });
 
+test('bulk on and off keep kingdom IDs, URL state, and cached data', async ({ page }) => {
+  await openCached(page);
+  const allOn = page.locator('#rankChartAllOnButton');
+  const allOff = page.locator('#rankChartAllOffButton');
+  await expect(allOn).toBeDisabled();
+  await expect(allOff).toBeEnabled();
+  await allOff.click();
+  await expect(page.locator('[data-rank-chart-kingdom][aria-pressed="false"]')).toHaveCount(3);
+  await expect(page.locator('#rankChartCanvasList > *')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('kingdom')).toBe('!1414,!1266,!1738');
+  await expect(allOff).toBeDisabled();
+  await expect(allOn).toBeEnabled();
+  await page.reload();
+  await expect(page.locator('[data-rank-chart-kingdom][aria-pressed="false"]')).toHaveCount(3);
+  await allOn.click();
+  await expect(page.locator('[data-rank-chart-kingdom][aria-pressed="true"]')).toHaveCount(3);
+  await expect(page.locator('.rank-chart-canvas-wrap')).toHaveCount(3);
+  expect(new URL(page.url()).searchParams.get('kingdom')).toBe('1414,1266,1738');
+  await expect(allOn).toBeDisabled();
+  await expect(allOff).toBeEnabled();
+  await page.setViewportSize({ width: 320, height: 720 });
+  const metrics = await page.evaluate(() => {
+    const buttons = [...document.querySelectorAll('.rank-chart-kingdom-bulk-actions button')].map((button) => button.getBoundingClientRect());
+    return { sizes: buttons.map((button) => [button.width, button.height]), overflow: document.documentElement.scrollWidth > innerWidth };
+  });
+  expect(metrics.overflow).toBe(false);
+  for (const [width, height] of metrics.sizes) { expect(width).toBeGreaterThanOrEqual(68); expect(height).toBeGreaterThanOrEqual(32); }
+  await assertCacheUntouched(page);
+});
+
 test('kingdom tags accept multiple additions, deduplicate, delete, validate, and recover after removing every tag', async ({ page }) => {
   await openCached(page);
   const entry = page.locator('#rankChartKingdomEntryInput');
@@ -578,7 +887,7 @@ test('kingdom tags stay in one 40px input row with 45 kingdoms on desktop and mo
           document.querySelector('#rankChartCanvasList').getBoundingClientRect().top,
       };
     });
-    expect(metrics).toEqual({ height: 40, tagHeight: 20, oneRow: true, scrollsInside: true, noOverflow: true, controlsAbove: true });
+    expect(metrics).toEqual({ height: 40, tagHeight: width < 1024 ? 32 : 20, oneRow: true, scrollsInside: true, noOverflow: true, controlsAbove: true });
     await page.screenshot({ path: path.join(outputDir, `kingdom-tags-${width}.png`) });
   }
   await assertCacheUntouched(page);
@@ -643,20 +952,21 @@ test('power selection bar uses cached bounds and logarithmic spacing and updates
 test('cache settings open as a small floating gear menu and close without moving the chart or fetching', async ({ page }) => {
   await openCached(page);
   await page.locator('#rankChartTabHeatmapH').click();
-  await expect(page.locator('#rankChartPowerList')).toBeHidden();
+  await expect(page.locator('#cachedPowerRefreshList')).toBeHidden();
   const before = await page.locator('#rankChartCanvasList').boundingBox();
   const summary = page.locator('#rankChartCacheOptionsSummary');
   expect((await summary.boundingBox()).width).toBe(32);
   await summary.click();
-  await expect(page.locator('#rankChartPowerList')).toBeVisible();
+  await page.locator('#settingsTabData').click();
+  await expect(page.locator('#cachedPowerRefreshList')).toBeVisible();
   await expect(page.locator('#refreshRankChartCacheButton')).toBeVisible();
   expect(await page.locator('#rankChartCanvasList').boundingBox()).toEqual(before);
-  await page.locator('#rankChartPowerList').press('Escape');
-  await expect(page.locator('#rankChartPowerList')).toBeHidden();
+  await page.locator('#cachedPowerRefreshList').press('Escape');
+  await expect(page.locator('#cachedPowerRefreshList')).toBeHidden();
   await expect(summary).toBeFocused();
   await summary.click();
   await page.locator('#rankChartPowerRangeLabel').click();
-  await expect(page.locator('#rankChartPowerList')).toBeHidden();
+  await expect(page.locator('#cachedPowerRefreshList')).toBeHidden();
   await assertCacheUntouched(page);
 });
 
@@ -713,7 +1023,8 @@ test('direct bounds and the range slider stay synchronized while the toolbar and
       const sizes = await page.locator('#rankChartTabs,#rankChartSortSelect,#exportRankChartsImageButton').evaluateAll((elements) =>
         elements.map((element) => { const r = element.getBoundingClientRect(); return { y: r.y, height: r.height }; }));
       expect(sizes.every((size) => size.height === 40 && Math.abs(size.y - sizes[0].y) < 1)).toBe(true);
-      const fields = await page.locator('.rank-chart-range-control,#rankChartKingdomField').evaluateAll((elements) =>
+      // The history button and its gap are part of the kingdom input group.
+      const fields = await page.locator('.rank-chart-range-control,.rank-chart-kingdom-control .kingdom-input-row').evaluateAll((elements) =>
         elements.map((element) => element.getBoundingClientRect().toJSON()));
       expect(Math.abs(fields[0].width - fields[1].width)).toBeLessThan(2);
       expect(fields.every((field) => field.height === 40 && Math.abs(field.y - fields[0].y) < 1)).toBe(true);
@@ -725,7 +1036,7 @@ test('direct bounds and the range slider stay synchronized while the toolbar and
   await assertCacheUntouched(page);
 });
 
-test('shared data settings open by default without cache and fetch from ranking updates both views', async ({ page }) => {
+test('shared data settings open explicitly without cache and fetch from ranking updates both views', async ({ page }) => {
   const calls = [];
   await page.route('**/api/migration', async (route) => {
     const power = Number(route.request().postDataJSON().power);
@@ -734,11 +1045,14 @@ test('shared data settings open by default without cache and fetch from ranking 
       data: [{ kingdomId: 1266, rank: power === 1000 ? 10 : 18, num: 90, status: 1 }] }) });
   });
   await page.goto('/ranking/1.0B-1.1B/1266?tab=heatmap-h');
-  await expect(page.locator('.app-header #rankChartCacheOptions')).toHaveAttribute('open', '');
+  await expect(page.locator('#powerSelect')).toBeHidden();
+  await page.locator('#rankChartCacheOptionsSummary').click();
+  await page.locator('#settingsTabData').click();
   await expect(page.locator('#powerSelect')).toBeVisible();
   expect(calls).toEqual([]);
   await page.locator('#powerSelect').fill('1.0-1.1B');
   await page.locator('#fetchButton').click();
+  await expect(page.locator('#fetchButton')).toBeHidden();
   await expect(page.locator('#rankChartPowerList')).toBeHidden();
   expect(calls).toEqual([1000, 1100]);
   await expect(page.locator('.rank-heatmap-wrap')).toHaveCount(1);
@@ -747,6 +1061,7 @@ test('shared data settings open by default without cache and fetch from ranking 
   await expect(page.locator('#resultTable')).toBeVisible();
   await expect(page.locator('#powerSelect')).toBeHidden();
   await page.locator('#rankChartCacheOptionsSummary').click();
+  await page.locator('#settingsTabData').click();
   await expect(page.locator('#powerSelect')).toBeVisible();
   await expect(page.locator('#refetchButton')).toBeVisible();
   await page.reload();
@@ -887,7 +1202,7 @@ test('directly opened index retains selection in query parameters while switchin
   await expect(page.locator('#rankChartPowerMaxValue')).toHaveValue('1.4B');
 });
 
-test('graph tabs keep the same left positions and widths when changing modes', async ({ page }) => {
+test('graph tabs have equal widths and keep their positions when changing modes', async ({ page }) => {
   await openCached(page);
   await page.locator('#languageSelect').selectOption('ja');
   for (const width of [1440, 1024, 390, 320]) {
@@ -896,6 +1211,17 @@ test('graph tabs keep the same left positions and widths when changing modes', a
     const positions = () => page.locator('#rankChartTabs [role="tab"],#exportRankChartsImageButton').evaluateAll((elements) =>
       elements.map((element) => { const r = element.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
     const before = await positions();
+    const tabWidths = before.slice(0, 4).map((tab) => tab.width);
+    expect(Math.max(...tabWidths) - Math.min(...tabWidths)).toBeLessThanOrEqual(1 / 64);
+    const labelsFit = await page.getByRole('tablist').getByRole('tab').evaluateAll(tabs => tabs.every(tab => {
+      const bounds = tab.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(tab);
+      const text = label.getBoundingClientRect();
+      return text.top >= bounds.top && text.bottom <= bounds.bottom &&
+        text.left >= bounds.left && text.right <= bounds.right;
+    }));
+    expect(labelsFit).toBe(true);
     for (const type of ['line', 'bar', 'heatmap-v', 'heatmap-h']) {
       await page.locator(`[role="tab"][data-chart-type="${type}"]`).click();
       expect(await positions()).toEqual(before);
@@ -911,16 +1237,17 @@ test('backfills weighted averages, sorts unknown averages last, and reuses them 
   await openCached(page, { store, ids: '1414,1266,1738,1805' });
   const average = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).average, cacheKey);
   expect(average.unit).toBe('M');
-  expect(average.method).toBe('band-midpoint-weighted');
+  expect(average.version).toBe(3);
+  expect(average.method).toBe('band-midpoint-weighted-coherent-v3');
   expect(average.ranges['1000-1400'].values['1266']).toBeCloseTo(1236.6666666667);
-  expect(average.ranges['1000-1400'].values['1414']).toBe(1150);
+  expect(average.ranges['1000-1400'].values['1414']).toBeNull(); // Positive → 0 contradicts the earlier ranks.
   expect(average.ranges['1000-1400'].values['1738']).toBeNull();
   expect(await page.evaluate(() => Object.values(Chart.instances).every((chart) =>
     chart.config.plugins.some((plugin) => plugin.id === 'migrationAverage')))).toBe(true);
   await page.locator('#rankChartTabHeatmapH').click();
   await page.locator('#rankChartSortSelect').selectOption('average-asc');
   expect(await page.locator('canvas table th[scope="row"]').allTextContents())
-    .toEqual(['K1414', 'K1805', 'K1266', 'K1738']);
+    .toEqual(['K1805', 'K1266', 'K1414', 'K1738']);
   await expect(page.locator('canvas table th[scope="row"]').filter({hasText: 'K1266'}))
     .toHaveAttribute('aria-label', /1.24 B/);
   const writes = await page.evaluate(() => window.__averageWrites);
@@ -940,9 +1267,11 @@ test('aggregates new fetched data into average metadata at the end of a batch', 
     const power = Number(route.request().postDataJSON().power);
     calls.push(power);
     await route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({code:0,
-      data: [{kingdomId:1266, rank:power === 1000 ? 10 : power === 1100 ? 12 : 18, num:90, status:1}]})});
+      data: [{kingdomId:1266, rank:power === 1000 ? 18 : power === 1100 ? 16 : 10, num:90, status:1}]})});
   });
   await page.goto('/');
+  await page.locator('#rankChartCacheOptionsSummary').click();
+  await page.locator('#settingsTabData').click();
   await page.locator('#powerSelect').fill('1.0-1.2B');
   await page.locator('#fetchButton').click();
   await expect(page.locator('#status')).toContainText('Cached 3 entries');

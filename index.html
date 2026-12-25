@@ -23,10 +23,13 @@
                 class="button is-small is-light tooltip-button"
                 type="button"
                 aria-label="ツール説明"
+                popovertarget="headerHelpPanel"
+                aria-controls="headerHelpPanel"
+                aria-expanded="false"
               >
                 ?
               </button>
-              <div class="tooltip-card" role="note">
+              <div id="headerHelpPanel" class="tooltip-card" role="note" popover="auto">
                 検索パワーごとの移民対象王国一覧を取得し、そのままフィルタリング・ページ表示まで行えます。
                 ローカルの Node.js プロキシ経由で API を取得します。
               </div>
@@ -37,6 +40,7 @@
             <button id="showRankDistributionButton" type="button">ランキング分布図</button>
           </nav>
           <div class="header-theme-select">
+            <div id="headerPreferencesSlot"><div id="headerPreferences" class="header-preferences">
             <label id="languageLabel" class="header-theme-label" for="languageSelect">Language</label>
             <div class="select is-small">
               <select id="languageSelect" aria-label="Language"></select>
@@ -45,17 +49,38 @@
             <div class="select is-small">
               <select id="themeSelect" aria-label="テーマ選択"></select>
             </div>
+            </div></div>
               <details id="rankChartCacheOptions" class="rank-chart-cache-options">
                 <summary id="rankChartCacheOptionsSummary" aria-label="キャッシュ操作（オプション）" title="キャッシュ操作（オプション）"><span data-lucide="settings" aria-hidden="true"></span></summary>
                 <div class="rank-chart-cache-options-body">
-                  <div class="data-settings-heading"><strong id="dataSettingsTitle">データ取得とキャッシュ設定</strong><button id="closeDataSettingsButton" type="button" aria-label="設定を閉じる">×</button></div>
+                  <div class="data-settings-heading"><strong id="dataSettingsTitle">データ取得とキャッシュ設定</strong><button id="cancelFetchButton" class="button is-light" type="button" hidden>中断</button><button id="closeDataSettingsButton" type="button" aria-label="設定を閉じる">×</button></div>
+                  <div id="settingsTabs" class="settings-tabs" role="tablist" aria-label="設定の種類">
+                    <button id="settingsTabBlocks" type="button" role="tab" data-settings-panel="blocks" aria-selected="true" aria-controls="settingsPanelBlocks">ブロック</button>
+                    <button id="settingsTabData" type="button" role="tab" data-settings-panel="data" aria-selected="false" aria-controls="settingsPanelData" tabindex="-1">データ取得</button>
+                    <button id="settingsTabAppearance" type="button" role="tab" data-settings-panel="appearance" aria-selected="false" aria-controls="settingsPanelAppearance" tabindex="-1">表示</button>
+                  </div>
+                  <section id="settingsPanelBlocks" role="tabpanel" aria-labelledby="settingsTabBlocks">
+                    <div class="settings-section-heading"><h2 id="kingdomBlockHeading">王国ブロック情報リスト</h2><button id="deleteKingdomBlockButton" class="button is-small is-light" type="button" disabled>削除</button></div>
+                    <label id="kingdomBlockSourceLabel" class="label" for="kingdomBlockSelect">表示するデータ</label>
+                    <div class="select is-fullwidth"><select id="kingdomBlockSelect"><option value="">現在のキャッシュ</option></select></div>
+                    <p id="kingdomBlockMeta" class="settings-note"></p>
+                    <details class="settings-save-block">
+                      <summary id="saveKingdomBlockSummary">表示中の王国ブロックを保存</summary>
+                      <div class="settings-save-block-row"><input id="kingdomBlockName" class="input" type="text" maxlength="80" aria-label="ブロック名" placeholder="" /><button id="saveKingdomBlockButton" class="button is-primary is-small" type="button">保存</button></div>
+                      <p id="kingdomBlockSaveHelp" class="settings-note">取得済みデータのキャッシュを、このブラウザ内に通常のキャッシュとは別に保存します。</p>
+                    </details>
+                    <p id="kingdomBlockStatus" class="settings-note" role="status" hidden></p>
+                  </section>
+                  <section id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" hidden>
+                    <p id="kingdomBlockReadOnly" class="settings-note" hidden>過去の情報を表示中です。データの取得・更新は現在のキャッシュへ戻って行ってください。</p>
                   <div class="shared-fetch-controls">
                     <div class="field"><label class="label" for="powerSelect">検索パワー</label><input id="powerSelect" class="input" type="text" aria-label="検索パワー" autocomplete="off" /></div>
                     <div class="field"><label class="label" for="powerCandidateSelect">候補から選択</label><div class="select is-fullwidth"><select id="powerCandidateSelect" aria-label="検索パワー候補"><option value="">候補から選択</option></select></div></div>
                     <div class="field"><label class="label" for="fetchButton">取得</label><button id="fetchButton" class="button is-primary is-fullwidth" type="button">取得する</button></div>
                     <div class="field"><label class="label" for="refetchButton">更新</label><button id="refetchButton" class="button is-light is-fullwidth" type="button">再取得</button></div>
                   </div>
-                <article id="status" class="message is-light status-box" hidden>
+                <button id="resumeFetchButton" class="button is-light is-fullwidth mb-2" type="button" hidden>再開</button>
+                <article id="status" role="status" class="message is-light status-box" hidden>
                   <div class="message-body"></div>
                 </article>
                 <article id="runtimeNotice" class="message is-info is-light status-box mt-4" hidden>
@@ -64,22 +89,56 @@
 
 
                   <div class="rank-chart-label-row">
-                    <label id="rankChartCachedPowersLabel" class="label" for="rankChartPowerList">
-                      キャッシュ済みリスト
-                    </label>
-                    <button id="refreshRankChartCacheButton" class="button is-light is-small" type="button">
-                      選択を再取得
-                    </button>
+                    <span id="rankChartCachedPowersLabel" class="label">再取得するキャッシュをチェック</span>
+                    <span id="cachedPowerSelectionCount" class="settings-note" aria-live="polite">0件選択</span>
                   </div>
-                  <div class="select is-multiple is-fullwidth">
-                    <select id="rankChartPowerList" multiple size="8"></select>
+                  <div class="cached-power-actions">
+                    <button id="selectAllCachedPowersButton" class="button is-light is-small" type="button">すべてチェック</button>
+                    <button id="selectSearchPowersButton" class="button is-light is-small" type="button">検索パワーをチェック</button>
+                    <button id="clearCachedPowersButton" class="button is-light is-small" type="button">チェックを外す</button>
                   </div>
+                  <div id="cachedPowerRefreshList" class="cached-power-list" role="group" aria-labelledby="rankChartCachedPowersLabel" tabindex="0"></div>
+                  <button id="refreshRankChartCacheButton" class="button is-light is-small cached-power-refresh-selected" type="button" disabled>チェックしたキャッシュを再取得</button>
+                  <p id="cachedPowerRefreshStatus" class="settings-note" role="status" hidden></p>
+                  </section>
+                  <section id="settingsPanelAppearance" role="tabpanel" aria-labelledby="settingsTabAppearance" hidden>
+                    <div id="settingsPreferences" class="settings-preferences"></div>
+                  </section>
                 </div>
               </details>
           </div>
         </header>
 
-        <div id="searchContent" class="columns app-layout is-desktop is-variable is-5">
+        <aside id="kingdomBlockSource" class="kingdom-block-source" hidden aria-live="polite"><span id="kingdomBlockSourceText"></span><button id="returnLiveCacheButton" class="button is-small is-light" type="button">現在のキャッシュに戻る</button></aside>
+        <div id="searchContent" class="search-content">
+          <section class="kingdom-selection control-panel" aria-labelledby="kingdomSelectionLabel">
+                      <div class="field">
+                        <label id="kingdomSelectionLabel" class="label" for="kingdomRangeListInput">王国番号（範囲 or リスト）</label>
+                        <div class="control kingdom-input-row">
+                          <input
+                            id="kingdomRangeListInput"
+                            class="input"
+                            type="text"
+                            placeholder="例: 1200-1250 または 1201 1203 1207（カンマ/空白/タブ区切り）"
+                            autocomplete="off"
+                          />
+                          <details id="kingdomHistory" class="kingdom-history">
+                            <summary id="kingdomHistorySummary" aria-controls="kingdomHistoryPanel"><span id="kingdomHistorySummaryText" class="kingdom-history-summary-label">最近の王国リスト</span></summary>
+                            <div id="kingdomHistoryPanel" class="kingdom-history-panel">
+                              <div id="kingdomHistoryList" class="kingdom-history-list"></div>
+                              <button id="clearKingdomHistoryButton" class="button is-small is-light" type="button">履歴を消去</button>
+                            </div>
+                          </details>
+                        </div>
+                      </div>
+
+            <div id="kingdomDataState" class="kingdom-data-state" role="status">
+              <p id="kingdomDataMessage"></p>
+              <button id="openDataSettingsButton" class="button is-small is-light" type="button">データ取得の設定</button>
+              <button id="retryKingdomDataButton" class="button is-small is-link is-light" type="button" hidden>再試行</button>
+            </div>
+          </section>
+          <div class="columns app-layout is-desktop is-variable is-5">
           <div class="column is-12-tablet is-4-desktop is-3-widescreen app-sidebar-column">
             <details id="filterPanel" class="side-drawer" open hidden>
               <summary class="side-drawer-toggle">フィルタメニュー</summary>
@@ -131,19 +190,6 @@
                     </section>
 
                     <section class="kingdom-filter-section side-group">
-                      <div class="field">
-                        <label class="label" for="kingdomRangeListInput">王国番号（範囲 or リスト）</label>
-                        <div class="control">
-                          <input
-                            id="kingdomRangeListInput"
-                            class="input"
-                            type="text"
-                            placeholder="例: 1200-1250 または 1201 1203 1207（カンマ/空白/タブ区切り）"
-                            autocomplete="off"
-                          />
-                        </div>
-                      </div>
-
                       <div class="saved-kingdom-panel mt-3">
                         <div class="saved-kingdom-block">
                           <p class="saved-kingdom-title">現在の条件を保存</p>
@@ -315,7 +361,7 @@
           </div>
 
           <div class="column app-main-column">
-            <section class="card app-card">
+            <section id="kingdomResultsCard" class="card app-card" hidden>
               <div class="card-content p-5">
                 <div class="result-column">
 
@@ -397,19 +443,88 @@
             </section>
           </div>
         </div>
+        </div>
       </div>
     </main>
 
     <main id="rankChartPage" class="section" hidden>
       <div class="container is-fluid app-shell">
         <section class="card app-card" aria-labelledby="showRankDistributionButton">
+          <div class="card-content rank-chart-card-content">
+          <div class="rank-chart-grid">
+            <div class="rank-chart-controls">
+              <div class="field rank-chart-kingdom-control">
+                <div class="rank-chart-kingdom-heading">
+                  <label id="rankChartKingdomLabel" class="label" for="rankChartKingdomEntryInput">王国番号（複数可）</label>
+                  <div class="rank-chart-kingdom-bulk-actions">
+                    <button id="rankChartAllOnButton" type="button" aria-label="すべての王国を表示" disabled>一括オン</button>
+                    <button id="rankChartAllOffButton" type="button" aria-label="すべての王国を非表示" disabled>一括オフ</button>
+                  </div>
+                </div>
+                <div class="kingdom-input-row">
+                  <div id="rankChartKingdomField" class="input rank-chart-kingdom-field" role="group" aria-labelledby="rankChartKingdomLabel" dir="ltr">
+                    <div id="rankChartKingdomToggles" class="rank-chart-kingdom-tags"></div>
+                    <input id="rankChartKingdomEntryInput" class="rank-chart-kingdom-entry" type="text" placeholder="国番号を追加" autocomplete="off" aria-labelledby="rankChartKingdomLabel" />
+                  </div>
+                  <details id="rankKingdomHistory" class="kingdom-history">
+                    <summary id="rankKingdomHistorySummary" aria-controls="rankKingdomHistoryPanel"><span id="rankKingdomHistorySummaryText" class="kingdom-history-summary-label">最近の王国リスト</span></summary>
+                    <div id="rankKingdomHistoryPanel" class="kingdom-history-panel">
+                      <div id="rankKingdomHistoryList" class="kingdom-history-list"></div>
+                    </div>
+                  </details>
+                </div>
+                <input id="rankChartKingdomInput" type="hidden" />
+              </div>
+
+
+              <div class="field">
+                <div class="rank-chart-range-heading">
+                  <label id="rankChartPowerRangeLabel" class="label" for="rankChartPowerMin">パワー範囲</label>
+                </div>
+                <div class="rank-chart-range-control" dir="ltr">
+                  <div class="rank-chart-power-bound">
+                    <span id="rankChartPowerLowerLabel">下限</span>
+                    <div class="rank-chart-power-bound-row">
+                      <button id="rankChartPowerMinPreviousButton" class="rank-chart-power-step" type="button" data-power-bound="min" data-power-direction="previous" aria-label="下限を1つ前のキャッシュ済み閾値へ" title="下限を1つ前のキャッシュ済み閾値へ"><span aria-hidden="true">←</span></button>
+                      <input id="rankChartPowerMinValue" type="text" placeholder="—" aria-label="最小パワー" autocomplete="off" spellcheck="false" />
+                      <button id="rankChartPowerMinNextButton" class="rank-chart-power-step" type="button" data-power-bound="min" data-power-direction="next" aria-label="下限を1つ次のキャッシュ済み閾値へ" title="下限を1つ次のキャッシュ済み閾値へ"><span aria-hidden="true">→</span></button>
+                    </div>
+                  </div>
+                  <div id="rankChartPowerSlider" class="rank-chart-power-slider" role="group" aria-labelledby="rankChartPowerRangeLabel" dir="ltr">
+                  <div class="rank-chart-power-track"><span id="rankChartPowerRangeFill"></span></div>
+                  <input id="rankChartPowerMin" type="range" min="0" max="10000" step="1" value="0" aria-label="最小パワー" />
+                  <input id="rankChartPowerMax" type="range" min="0" max="10000" step="1" value="10000" aria-label="最大パワー" />
+                  <div id="rankChartPowerTicks" class="rank-chart-power-ticks" aria-hidden="true"></div>
+                  </div>
+                  <div class="rank-chart-power-bound">
+                    <span id="rankChartPowerUpperLabel">上限</span>
+                    <div class="rank-chart-power-bound-row">
+                      <button id="rankChartPowerMaxPreviousButton" class="rank-chart-power-step" type="button" data-power-bound="max" data-power-direction="previous" aria-label="上限を1つ前のキャッシュ済み閾値へ" title="上限を1つ前のキャッシュ済み閾値へ"><span aria-hidden="true">←</span></button>
+                      <input id="rankChartPowerMaxValue" type="text" placeholder="—" aria-label="最大パワー" autocomplete="off" spellcheck="false" />
+                      <button id="rankChartPowerMaxNextButton" class="rank-chart-power-step" type="button" data-power-bound="max" data-power-direction="next" aria-label="上限を1つ次のキャッシュ済み閾値へ" title="上限を1つ次のキャッシュ済み閾値へ"><span aria-hidden="true">→</span></button>
+                    </div>
+                  </div>
+                </div>
+                <input id="rankChartPowerRangeInput" type="hidden" />
+              </div>
+              <details class="rank-chart-individual-powers">
+                <summary id="rankChartGraphPowerListLabel">グラフのパワーを個別選択</summary>
+                <div class="select is-multiple is-fullwidth"><select id="rankChartPowerList" multiple size="8" aria-labelledby="rankChartGraphPowerListLabel"></select></div>
+              </details>
+              <div id="rankChartStatus" class="foot-note mt-3" hidden>
+                <p id="rankChartStatusMessage" aria-live="polite"></p>
+                <div id="rankChartDownloads" class="rank-chart-downloads" hidden>
+                  <ul id="rankChartDownloadLinks" class="rank-chart-download-links" aria-label="分割したPNG"></ul>
+                </div>
+              </div>
+            </div>
           <header class="rank-chart-page-head">
             <div class="rank-chart-header-actions">
               <div id="rankChartTabs" class="rank-chart-tabs" role="tablist" aria-label="グラフの種類">
                 <button id="rankChartTabBar" type="button" role="tab" data-chart-type="bar" aria-controls="rankChartCanvasList" aria-selected="true">棒</button>
                 <button id="rankChartTabLine" type="button" role="tab" data-chart-type="line" aria-controls="rankChartCanvasList" aria-selected="false" tabindex="-1">折れ線</button>
-                <button id="rankChartTabHeatmapH" type="button" role="tab" data-chart-type="heatmap-h" aria-controls="rankChartCanvasList" aria-selected="false" tabindex="-1">H横</button>
-                <button id="rankChartTabHeatmapV" type="button" role="tab" data-chart-type="heatmap-v" aria-controls="rankChartCanvasList" aria-selected="false" tabindex="-1">H縦</button>
+                <button id="rankChartTabHeatmapH" type="button" role="tab" data-chart-type="heatmap-h" aria-controls="rankChartCanvasList" aria-selected="false" tabindex="-1">王国別</button>
+                <button id="rankChartTabHeatmapV" type="button" role="tab" data-chart-type="heatmap-v" aria-controls="rankChartCanvasList" aria-selected="false" tabindex="-1">パワー帯別</button>
               </div>
               <div id="rankChartSortControl" class="rank-chart-sort-control" hidden>
                 <label id="rankChartSortLabel" for="rankChartSortSelect">並び順</label>
@@ -424,45 +539,15 @@
                   </select>
                 </div>
               </div>
-              <button id="exportRankChartsImageButton" class="button is-light" type="button">
+              <button id="exportRankChartsImageButton" class="button is-light" type="button" disabled>
                 <span class="rank-chart-button-icon" data-lucide="image-down"></span>
                 <span class="rank-chart-button-label">グラフ画像を保存</span>
               </button>
 
             </div>
           </header>
-          <div class="card-content rank-chart-card-content">
-          <div class="rank-chart-grid">
-            <div class="rank-chart-controls">
-
-              <div class="field">
-                <div class="rank-chart-range-heading">
-                  <label id="rankChartPowerRangeLabel" class="label" for="rankChartPowerMin">パワー範囲</label>
-                </div>
-                <div class="rank-chart-range-control" dir="ltr">
-                  <label class="rank-chart-power-bound"><span id="rankChartPowerLowerLabel">下限</span><input id="rankChartPowerMinValue" type="text" aria-label="最小パワー" autocomplete="off" spellcheck="false" /></label>
-                  <div id="rankChartPowerSlider" class="rank-chart-power-slider" role="group" aria-labelledby="rankChartPowerRangeLabel" dir="ltr">
-                  <div class="rank-chart-power-track"><span id="rankChartPowerRangeFill"></span></div>
-                  <input id="rankChartPowerMin" type="range" min="0" max="10000" step="1" value="0" aria-label="最小パワー" />
-                  <input id="rankChartPowerMax" type="range" min="0" max="10000" step="1" value="10000" aria-label="最大パワー" />
-                  <div id="rankChartPowerTicks" class="rank-chart-power-ticks" aria-hidden="true"></div>
-                  </div>
-                  <label class="rank-chart-power-bound"><span id="rankChartPowerUpperLabel">上限</span><input id="rankChartPowerMaxValue" type="text" aria-label="最大パワー" autocomplete="off" spellcheck="false" /></label>
-                </div>
-                <input id="rankChartPowerRangeInput" type="hidden" />
-              </div>
-              <div class="field rank-chart-kingdom-control">
-                <label id="rankChartKingdomLabel" class="label" for="rankChartKingdomEntryInput">王国番号（複数可）</label>
-                <div id="rankChartKingdomField" class="input rank-chart-kingdom-field" role="group" aria-labelledby="rankChartKingdomLabel" dir="ltr">
-                  <div id="rankChartKingdomToggles" class="rank-chart-kingdom-tags"></div>
-                  <input id="rankChartKingdomEntryInput" class="rank-chart-kingdom-entry" type="text" placeholder="国番号を追加" autocomplete="off" aria-labelledby="rankChartKingdomLabel" />
-                </div>
-                <input id="rankChartKingdomInput" type="hidden" />
-              </div>
-              <div id="rankChartStatus" class="foot-note mt-3" hidden>
-                <p id="rankChartStatusMessage"></p>
-              </div>
-            </div>
+            <p id="rankChartActiveName" class="rank-chart-active-name"></p>
+            <p id="rankChartEmptyState" class="rank-chart-empty-state" role="status">王国番号を入力してください（例：123、Enterで追加）。</p>
             <div id="rankChartCanvasList" class="rank-chart-canvas-list" role="tabpanel" aria-labelledby="rankChartTabBar"></div>
           </div>
           </div>
@@ -478,12 +563,13 @@
     <script src="https://unpkg.com/multiple-select@2.3.0/dist/multiple-select.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/axios@1.8.4/dist/axios.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/fuzzysort@3.1.0/fuzzysort.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <script src="./heatmap.js"></script>
+    <script src="./kingdom-blocks.js"></script>
     <script src="./app.js"></script>
   </body>
 </html>

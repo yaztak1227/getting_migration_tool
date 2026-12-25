@@ -22,6 +22,8 @@ Lords Mobile の移民対象王国を検索・絞り込みするための、ブ�
   - テーマとレイアウトを担当します。
 - `server.js`
   - API 取得用のローカルプロキシです。
+- `Dockerfile` / `compose.yaml`
+  - Node.js 24 のコンテナ実行と、Compose のローカル開発・常時起動を定義します。
 - `locales/*.json`
   - 追加言語用の翻訳データです。
 - `assets/examples/ocr-reference-kingdoms.png`
@@ -66,6 +68,49 @@ http://127.0.0.1:6080
 
 このリポジトリには `.nvmrc` と `.node-version` も含めています。`nvm` や対応するバージョンマネージャを使う場合は、このフォルダに入って `nvm use` するとローカル作業環境を Node.js 24 系に合わせやすくなります。
 
+### 3. Docker Compose で起動する場合
+
+Docker Desktop または Rancher Desktop など、`docker compose` が使える環境でプロジェクト直下から実行します。
+
+```bash
+docker compose up --build -d
+```
+
+起動後は次を開きます。
+
+```text
+http://127.0.0.1:6080
+```
+
+停止するには次を実行します。
+
+```bash
+docker compose down
+```
+
+`compose.yaml` は `restart: unless-stopped` を指定しているため、Rancher Desktop（または Docker エンジン）が再起動した後も、ユーザーが停止していなければコンテナを再開します。Rancher Desktop ではコンテナエンジンを起動し、`docker compose version` が成功することを確認してから同じコマンドを実行してください。ログイン時に Rancher Desktop を起動する設定と組み合わせると常時起動として使えます。
+
+Compose の公開設定は環境変数で変更できます。`BIND_IP` はホスト側で待ち受けるIP（既定値 `127.0.0.1`）、`HOST_PORT` はホスト側ポート（既定値 `6080`）、`CONTAINER_PORT` はコンテナ内で `server.js` が待ち受けるポート（既定値 `6080`）です。たとえばホストの 7080 番で開く場合は次のようにします。
+
+```bash
+HOST_PORT=7080 docker compose up --build -d
+```
+
+LAN からも開く必要がある場合は `BIND_IP=0.0.0.0` を指定します。公開範囲が広がるため、必要なネットワークでだけ使用してください。
+
+Compose 開発時はアプリケーションのファイルと `locales/`、`assets/` だけをコンテナの `/app` に read-only bind mount します。`.git` やローカル設定ファイルは静的ファイルとして公開されません。`index.html`、`app.js`、`heatmap.js`、`kingdom-blocks.js`、`styles.css`、`locales/`、`assets/` などの変更は、再ビルドせずブラウザを再読み込みすると反映されます。`server.js` または `migration-proxy.cjs` を変更した場合、プロセスの再起動が必要です。
+
+```bash
+docker compose restart migration-tool
+```
+
+`Dockerfile`、ベースイメージ、Compose 設定を変更した場合は、次回起動時に `docker compose up --build -d` を再実行してください。Compose を使わずイメージ単体で起動する場合も、ビルド後は同じポートで利用できます。
+
+```bash
+docker build -t getting-migration-tool:local .
+docker run --rm -p 127.0.0.1:6080:6080 getting-migration-tool:local
+```
+
 ## 画面の見方
 
 ### メイン画面
@@ -99,11 +144,19 @@ http://127.0.0.1:6080
 3. 左側の条件で絞り込む
 4. 必要に応じて列ソート、ページ送り、保存済みリスト、OCR を使う
 
+## パワー分布と取得の再開
+
+- `1.0-8.0B` は100M刻みの71点を取得します。合計人数だけを調べる場合は `1.0B,8.0B` で両端の2点だけを指定できます。途中の未取得区間は算出不可のままです。
+- 1回の取得は120点までです。途中で失敗・中断しても、保存済みデータは残ります。同じタブの「データ取得」で「再開」を押すと、最初の取得から5分未満なら続きから、5分以上なら最初から取得します。
+- 通常のデータは24時間有効です。順位の逆転や5分を超える取得時刻の差があると、合計や平均を算出できない場合があります。対象範囲をまとめて再取得してください。
+- 平均パワーは人数が確定した100M区間だけの推計です。王国間で比較するときは、平均の対象人数と確定区間数も確認してください。
+
 ## 補足
 
 - フロントエンドはビルド不要です。
 - 外部ライブラリは CDN 読み込みです。
 - API 結果はローカルキャッシュされます。
+- Docker Compose の bind mount は read-only で、ホストのソースをそのまま静的ファイルとして配信します。
 - 詳細仕様は [Specs.md](./Specs.md) を参照してください。
 
 ## 参考・謝辞
@@ -123,7 +176,7 @@ http://127.0.0.1:6080
 | jQuery | 3.7.1 | DOM 操作とプラグイン基盤 | MIT | [jQuery License](https://jquery.com/license/) |
 | Axios | 1.8.4 | HTTP クライアント | MIT | [axios/axios](https://github.com/axios/axios) |
 | fuzzysort | 3.1.0 | クライアント側あいまい検索 | MIT | [farzher/fuzzysort](https://github.com/farzher/fuzzysort) |
-| Tesseract.js | 6.x | OCR 実行 | Apache-2.0 | [naptha/tesseract.js](https://github.com/naptha/tesseract.js) |
+| Tesseract.js | 7.x | OCR 実行 | Apache-2.0 | [naptha/tesseract.js](https://github.com/naptha/tesseract.js) |
 | html2canvas | 1.4.1 | 表示中テーブルの画像出力 | MIT | [niklasvh/html2canvas](https://github.com/niklasvh/html2canvas) |
 | JSZip | 3.10.1 | 複数グラフ画像のZIP出力 | MIT or GPL-3.0 | [Stuk/jszip](https://github.com/Stuk/jszip) |
 

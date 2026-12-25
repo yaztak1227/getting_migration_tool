@@ -2,11 +2,10 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const HOST = "127.0.0.1";
+const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 6080);
 const ROOT_DIR = __dirname;
-const REMOTE_API_URL =
-  "https://lordsmobile.igg.com/project/game_tool/ajax.php?action=get_migration_scroll&lang=ja";
+const { proxyMigration, jsonError } = require("./migration-proxy.cjs");
 
 const CONTENT_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -59,7 +58,7 @@ function resolveStaticPath(pathname) {
   if (pathname.startsWith("/ranking/")) {
     const parts = pathname.split("/").filter(Boolean);
     const assetStart = parts.findIndex((part) =>
-      ["app.js", "heatmap.js", "styles.css", "locales", "assets"].includes(part)
+      ["app.js", "heatmap.js", "kingdom-blocks.js", "styles.css", "locales", "assets"].includes(part)
     );
     if (assetStart >= 0) {
       return `/${parts.slice(assetStart).join("/")}`;
@@ -71,44 +70,17 @@ function resolveStaticPath(pathname) {
 }
 
 async function handleMigrationProxy(req, res) {
+  const controller = new AbortController();
+  res.once("close", () => controller.abort());
+  let result;
   try {
-    const body = await readJsonBody(req);
-    const params = normalizeMigrationParams(body);
-    const form = new FormData();
-
-    form.append("power", String(params.power));
-    form.append("num", String(params.num));
-    form.append("status", String(params.status));
-    form.append("order", String(params.order));
-
-    const upstream = await fetch(REMOTE_API_URL, {
-      method: "POST",
-      body: form,
-      headers: {
-        Accept: "application/json, text/plain, */*",
-      },
-    });
-
-    const text = await upstream.text();
-    res.writeHead(upstream.ok ? 200 : upstream.status, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    res.end(text);
-  } catch (error) {
-    console.error("proxy error", error);
-    res.writeHead(500, {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-    });
-    res.end(
-      JSON.stringify({
-        code: 5000,
-        data: [],
-        msg: error && error.message ? error.message : "Proxy request failed",
-      })
-    );
+    result = await proxyMigration(await readJsonBody(req), undefined, controller.signal);
+  } catch {
+    result = jsonError(400, "Invalid request body");
   }
+  if (res.destroyed) return;
+  res.writeHead(result.statusCode, result.headers);
+  res.end(result.body);
 }
 
 function readJsonBody(req) {
@@ -138,20 +110,6 @@ function readJsonBody(req) {
 
     req.on("error", reject);
   });
-}
-
-function normalizeMigrationParams(body) {
-  return {
-    power: readFiniteNumber(body.power, 100),
-    num: readFiniteNumber(body.num, 90),
-    status: readFiniteNumber(body.status, 0),
-    order: readFiniteNumber(body.order, 1),
-  };
-}
-
-function readFiniteNumber(value, fallback) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 server.listen(PORT, HOST, () => {
