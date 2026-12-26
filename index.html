@@ -29,10 +29,7 @@
               >
                 ?
               </button>
-              <div id="headerHelpPanel" class="tooltip-card" role="note" popover="auto">
-                検索パワーごとの移民対象王国一覧を取得し、そのままフィルタリング・ページ表示まで行えます。
-                ローカルの Node.js プロキシ経由で API を取得します。
-              </div>
+              <div id="headerHelpPanel" class="tooltip-card" role="note" popover="auto">パワー別に移民先の王国と必要な巻物の枚数を確認できます。</div>
             </div>
           </div>
           <nav id="appViewSwitch" class="app-view-switch" data-view="kingdom" aria-label="画面切り替え">
@@ -60,19 +57,19 @@
                     <button id="settingsTabAppearance" type="button" role="tab" data-settings-panel="appearance" aria-selected="false" aria-controls="settingsPanelAppearance" tabindex="-1">表示</button>
                   </div>
                   <section id="settingsPanelBlocks" role="tabpanel" aria-labelledby="settingsTabBlocks">
-                    <div class="settings-section-heading"><h2 id="kingdomBlockHeading">王国ブロック情報リスト</h2><button id="deleteKingdomBlockButton" class="button is-small is-light" type="button" disabled>削除</button></div>
+                    <div class="settings-section-heading"><h2 id="kingdomBlockHeading">王国ブロック</h2><button id="deleteKingdomBlockButton" class="button is-small is-light" type="button" disabled>削除</button></div>
                     <label id="kingdomBlockSourceLabel" class="label" for="kingdomBlockSelect">表示するデータ</label>
                     <div class="select is-fullwidth"><select id="kingdomBlockSelect"><option value="">現在のキャッシュ</option></select></div>
-                    <p id="kingdomBlockMeta" class="settings-note"></p>
+                    <p id="kingdomBlockMeta" class="settings-note" hidden></p>
                     <details class="settings-save-block">
-                      <summary id="saveKingdomBlockSummary">表示中の王国ブロックを保存</summary>
+                      <summary id="saveKingdomBlockSummary">表示中のブロックを保存</summary>
                       <div class="settings-save-block-row"><input id="kingdomBlockName" class="input" type="text" maxlength="80" aria-label="ブロック名" placeholder="" /><button id="saveKingdomBlockButton" class="button is-primary is-small" type="button">保存</button></div>
-                      <p id="kingdomBlockSaveHelp" class="settings-note">取得済みデータのキャッシュを、このブラウザ内に通常のキャッシュとは別に保存します。</p>
+                      <p id="kingdomBlockSaveHelp" class="settings-note">ブラウザ内に保存します。</p>
                     </details>
                     <p id="kingdomBlockStatus" class="settings-note" role="status" hidden></p>
                   </section>
                   <section id="settingsPanelData" role="tabpanel" aria-labelledby="settingsTabData" hidden>
-                    <p id="kingdomBlockReadOnly" class="settings-note" hidden>過去の情報を表示中です。データの取得・更新は現在のキャッシュへ戻って行ってください。</p>
+                    <p id="kingdomBlockReadOnly" class="settings-note" hidden>取得・更新には「現在へ戻る」を選択してください。</p>
                   <div class="shared-fetch-controls">
                     <div class="field"><label class="label" for="powerSelect">検索パワー</label><input id="powerSelect" class="input" type="text" aria-label="検索パワー" autocomplete="off" /></div>
                     <div class="field"><label class="label" for="powerCandidateSelect">候補から選択</label><div class="select is-fullwidth"><select id="powerCandidateSelect" aria-label="検索パワー候補"><option value="">候補から選択</option></select></div></div>
@@ -162,7 +159,7 @@
                         <div class="status-filter-select">
                           <select id="statusFilter" multiple size="5" aria-label="王国状態フィルタ"></select>
                         </div>
-                        <p class="help mt-2">複数選択可。未選択ならすべて表示します。ドロップダウン内でチェックして選べます。</p>
+                        <p class="help mt-2">複数選択可。未選択で全件表示。</p>
                       </div>
 
                       <div class="field">
@@ -264,8 +261,7 @@
                         <div class="ocr-details-body mt-3">
                           <div class="ocr-note-row">
                             <p class="is-size-7 ocr-panel-note">
-                              <a href="https://github.com/ogwata/ndlocr-lite-web-ai" target="_blank" rel="noopener noreferrer">ogwata/ndlocr-lite-web-ai</a>
-                              のようなブラウザ側OCRの体験を参考に、事前ダウンロード後に画像から王国番号候補を抽出できます。
+                              参考：<a href="https://github.com/ogwata/ndlocr-lite-web-ai" target="_blank" rel="noopener noreferrer">ogwata/ndlocr-lite-web-ai</a>
                             </p>
 
                             <span class="ocr-example-wrap">
@@ -328,7 +324,7 @@
                           </ol>
 
                           <article id="ocrStatus" class="message is-light status-box mt-4">
-                            <div class="message-body">OCRは未準備です。先に「OCRをダウンロード」を押してください。</div>
+                            <div class="message-body">「OCRをダウンロード」を押してください。</div>
                           </article>
 
                           <div id="ocrResultPanel" class="ocr-result-panel mt-4" hidden>
@@ -547,7 +543,7 @@
             </div>
           </header>
             <p id="rankChartActiveName" class="rank-chart-active-name"></p>
-            <p id="rankChartEmptyState" class="rank-chart-empty-state" role="status">王国番号を入力してください（例：123、Enterで追加）。</p>
+            <p id="rankChartEmptyState" class="rank-chart-empty-state" role="status">王国番号を入力してEnterで追加。</p>
             <div id="rankChartCanvasList" class="rank-chart-canvas-list" role="tabpanel" aria-labelledby="rankChartTabBar"></div>
           </div>
           </div>

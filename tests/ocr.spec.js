@@ -48,7 +48,7 @@ test.describe("OCR helper", () => {
     await page.locator("#ocrImageInput").setInputFiles(referenceImagePath);
     await page.locator("#ocrRunButton").click();
     await expect(page.locator("#ocrStatus .message-body")).toHaveText(
-      "OCRが完了しました。1枚分の結果をまとめています。"
+      "画像1枚の読み取りが完了しました。"
     );
 
     await page.locator("#ocrApplyButton").click();
@@ -80,7 +80,7 @@ test.describe("OCR helper", () => {
 
     await page.locator("#ocrPrepareButton").click();
     await expect(page.locator("#ocrStatus .message-body")).toHaveText(
-      "OCRの準備が完了しました。画像を選んでOCRできます。",
+      "OCRの準備ができました。",
       { timeout: 120000 }
     );
 
@@ -89,7 +89,7 @@ test.describe("OCR helper", () => {
 
     await page.locator("#ocrRunButton").click();
     await expect(page.locator("#ocrStatus .message-body")).toHaveText(
-      "OCRが完了しました。1枚分の結果をまとめています。",
+      "画像1枚の読み取りが完了しました。",
       { timeout: 120000 }
     );
 
@@ -98,7 +98,7 @@ test.describe("OCR helper", () => {
 
     await expect(page.locator("#kingdomRangeListInput")).toHaveValue(expectedKingdomList);
     await expect(page.locator("#ocrStatus .message-body")).toHaveText(
-      "OCRで抽出した王国番号候補をフィルタに反映しました。"
+      "王国番号を反映しました。"
     );
   });
 });

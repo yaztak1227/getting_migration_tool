@@ -62,7 +62,11 @@ async function assertLive(page, store) {
 test('LAN HTTP can save and reopen blocks without crypto.randomUUID', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window.crypto, 'randomUUID', { value: undefined }));
   await setup(page);
+  await page.selectOption('#languageSelect', 'ja');
   const id = await save(page, 'LAN');
+  await expect(page.locator('#kingdomBlockMeta')).toBeHidden();
+  await expect(page.locator('#kingdomBlockSaveHelp')).toHaveText('ブラウザ内に保存します。');
+  await expect(page.locator('#kingdomBlockStatus')).toHaveText('「LAN」を保存しました。');
   expect(id).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);
   await page.reload();
   await choose(page, id);
