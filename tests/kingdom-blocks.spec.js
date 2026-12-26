@@ -59,6 +59,16 @@ async function assertLive(page, store) {
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).items, key)).toEqual(store.items);
 }
 
+test('LAN HTTP can save and reopen blocks without crypto.randomUUID', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window.crypto, 'randomUUID', { value: undefined }));
+  await setup(page);
+  const id = await save(page, 'LAN');
+  expect(id).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);
+  await page.reload();
+  await choose(page, id);
+  await expect(page.locator('#kingdomBlockSource')).toContainText('LAN');
+});
+
 test('saves a separate immutable kingdom-block snapshot without changing the live source', async ({ page }) => {
   const store = await setup(page);
   const id = await save(page, '<Block A>');

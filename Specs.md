@@ -103,6 +103,8 @@
 
 ## Historical Kingdom Blocks
 
+- Block IDs use UUID v4. On LAN HTTP where `crypto.randomUUID()` is unavailable, the browser generates 16 random bytes with `crypto.getRandomValues()` and sets the UUID version and variant bits.
+
 - A kingdom block is a group of migration kingdoms, not a deny/blocking list. It differs from saved kingdom-number filters: a historical block retains all fetched cache data at the time of saving, independent of the entered kingdom selection.
 - The shared settings gear defaults to `ブロック`, with `データ取得` and, below 1024 px, `表示` tabs. Tabs support Arrow/Home/End and RTL. The body no-data action opens the acquisition tab directly. Wide screens retain language/Theme in the header; narrow screens put the same controls in the display tab.
 - The block panel offers a source selector, an optional name and Save in a compact collapsible section, plus Delete for the selected historical block. Selecting an option immediately changes both views and closes settings; there is no separate Apply button. Saving creates a new UUID and does not change the displayed source or overwrite an existing block, including when names match.
