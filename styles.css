@@ -2241,3 +2241,47 @@ html.is-data-settings-open { overflow: hidden; }
 }
 
 .kingdom-block-source > span { overflow: hidden; }
+
+/* Release notifications share the header's native popover behavior. */
+#versionButton {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--strong);
+  background: transparent;
+  cursor: pointer;
+}
+#versionButton:hover { background: var(--surface-2); }
+#versionButton:focus-visible { outline: 2px solid currentColor; }
+#versionButton.has-update::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  background: #dc391d;
+  border: 2px solid var(--surface-2);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #versionButton.has-update::after { animation: release-pulse 1.6s ease-in-out infinite; }
+  @keyframes release-pulse { 50% { opacity: .28; } }
+}
+#versionPanel { inset: 56px 12px auto auto; max-height: calc(100dvh - 68px); width: min(22rem, 100% - 24px); }
+#versionTitle { color: var(--strong); font-weight: 700; margin-bottom: 4px; }
+#versionStatus { font-weight: 600; }
+#versionNotes { white-space: pre-wrap; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px; }
+.version-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.version-actions a { text-decoration: underline; color: var(--strong); }
+.version-actions .button { min-height: 36px; height: auto; white-space: normal; }
+@media (max-width: 640px) {
+  .app-header { column-gap: 4px; }
+  .header-theme-select { gap: 4px; }
+  .header-left .title { font-size: clamp(0.875rem, 4.5vw, 1rem); }
+}

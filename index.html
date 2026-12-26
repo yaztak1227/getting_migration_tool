@@ -47,7 +47,22 @@
               <select id="themeSelect" aria-label="テーマ選択"></select>
             </div>
             </div></div>
-              <details id="rankChartCacheOptions" class="rank-chart-cache-options">
+            <button id="versionButton" type="button" aria-label="バージョン情報" popovertarget="versionPanel" aria-controls="versionPanel" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.5"/>
+              </svg>
+            </button>
+            <section id="versionPanel" class="tooltip-card" popover="auto" aria-labelledby="versionTitle">
+              <h2 id="versionTitle"></h2>
+              <p id="versionCurrent"></p>
+              <p id="versionStatus" role="status"></p>
+              <p id="versionNotes" hidden dir="auto"></p>
+              <div class="version-actions">
+                <a id="versionHistory" href="https://github.com/yaztak1227/getting_migration_tool/releases" target="_blank" rel="noopener noreferrer"></a>
+                <button id="versionCheck" class="button is-small is-light" type="button"></button>
+              </div>
+            </section>
+            <details id="rankChartCacheOptions" class="rank-chart-cache-options">
                 <summary id="rankChartCacheOptionsSummary" aria-label="キャッシュ操作（オプション）" title="キャッシュ操作（オプション）"><span data-lucide="settings" aria-hidden="true"></span></summary>
                 <div class="rank-chart-cache-options-body">
                   <div class="data-settings-heading"><strong id="dataSettingsTitle">データ取得とキャッシュ設定</strong><button id="cancelFetchButton" class="button is-light" type="button" hidden>中断</button><button id="closeDataSettingsButton" type="button" aria-label="設定を閉じる">×</button></div>

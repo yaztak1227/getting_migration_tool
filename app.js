@@ -107,6 +107,14 @@
       kingdomInfoView: "王国情報",
       rankDistributionView: "ランキング分布図",
       headerInfoButtonAria: "ツール説明",
+      versionTitle: "バージョン情報",
+      versionCurrent: "使用中 {version}",
+      versionChecking: "確認中…",
+      versionNew: "新版 {version} のお知らせ",
+      versionCurrentLatest: "最新版です。",
+      versionError: "更新を確認できませんでした。",
+      versionHistory: "更新履歴",
+      versionCheck: "再確認",
       headerInfoText: "パワー別に移民先の王国と必要な巻物の枚数を確認できます。",
       languageLabel: "Language",
       languageSelectAria: "言語選択",
@@ -401,6 +409,14 @@
       kingdomInfoView: "Kingdom info",
       rankDistributionView: "Rank distribution",
       headerInfoButtonAria: "Tool description",
+      versionTitle: "Version info",
+      versionCurrent: "Installed {version}",
+      versionChecking: "Checking…",
+      versionNew: "New version {version}",
+      versionCurrentLatest: "Up to date",
+      versionError: "Update check failed.",
+      versionHistory: "Release history",
+      versionCheck: "Check again",
       headerInfoText: "Find migration destinations by power and check the required scrolls.",
       languageLabel: "Language",
       languageSelectAria: "Language selector",
@@ -790,7 +806,7 @@
       document.title = this.t("title");
       this.setText(".header-left .title", "headerTitle");
       this.setAttr("#headerInfoButton", "aria-label", "headerInfoButtonAria");
-      this.setHtml(".tooltip-card", "headerInfoText");
+      this.setHtml("#headerHelpPanel", "headerInfoText");
       this.setText("#languageLabel", "languageLabel");
       this.setAttr("#languageSelect", "aria-label", "languageSelectAria");
       this.setText("#themeLabel", "themeLabel");
@@ -2186,11 +2202,149 @@
     }
   }
 
+  const APP_VERSION = "v1.0.0";
+  const GITHUB_REPO = "yaztak1227/getting_migration_tool";
+  const STABLE_VERSION = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+
+  function newerVersion(tag, base) {
+    if (typeof tag !== "string" || !STABLE_VERSION.test(tag)) return false;
+    const parts = tag.slice(1).split(".").map(Number);
+    if (!parts.every(Number.isSafeInteger)) return false;
+    const current = base.slice(1).split(".").map(Number);
+    return parts[0] > current[0] || (parts[0] === current[0] &&
+      (parts[1] > current[1] || (parts[1] === current[1] && parts[2] > current[2])));
+  }
+
+  class VersionInfo {
+    constructor(i18n) {
+      this.i18n = i18n;
+      this.button = document.getElementById("versionButton");
+      this.panel = document.getElementById("versionPanel");
+      this.checkButton = document.getElementById("versionCheck");
+      this.history = document.getElementById("versionHistory");
+      this.notes = document.getElementById("versionNotes");
+      this.cacheKey = "lm_github_release_v1";
+      this.seenKey = "lm_release_seen_v1";
+      this.latest = APP_VERSION;
+      this.status = "versionChecking";
+      this.checkedAt = 0;
+      this.seen = "";
+    }
+
+    start() {
+      this.panel.addEventListener("toggle", () => {
+        if (this.panel.matches(":popover-open")) this.markSeen();
+        this.render();
+      });
+      this.checkButton.addEventListener("click", () => this.check(true));
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) this.check();
+      });
+      window.addEventListener("storage", (event) => {
+        if (event.key === this.seenKey) {
+          this.seen = event.newValue;
+          this.render();
+        }
+      });
+      try {
+        this.seen = localStorage.getItem(this.seenKey);
+        const cached = JSON.parse(localStorage.getItem(this.cacheKey));
+        if (cached && STABLE_VERSION.test(cached.tag) && Number.isFinite(cached.time)) {
+          this.checkedAt = cached.time;
+          this.apply(cached.tag, cached.notes);
+        }
+      } catch { /* Direct file access can restrict storage. */ }
+      this.check();
+      window.setInterval(() => {
+        if (!document.hidden) this.check();
+      }, 3600000);
+    }
+
+    markSeen() {
+      if (!newerVersion(this.latest, APP_VERSION)) return;
+      this.seen = this.latest;
+      try { localStorage.setItem(this.seenKey, this.seen); } catch { /* Use tab state. */ }
+    }
+
+    render() {
+      const t = (key) => this.i18n.t(key, { version: this.latest });
+      const update = newerVersion(this.latest, APP_VERSION);
+      const title = t("versionTitle");
+      this.button.classList.toggle("has-update", update && this.latest !== this.seen);
+      this.button.title = update ? t("versionNew") : title;
+      this.button.setAttribute("aria-label", this.button.title);
+      this.button.setAttribute("aria-expanded", String(this.panel.matches(":popover-open")));
+      document.getElementById("versionTitle").textContent = title;
+      document.getElementById("versionCurrent").textContent = this.i18n.t("versionCurrent", { version: APP_VERSION });
+      document.getElementById("versionStatus").textContent = t(this.status);
+      this.checkButton.textContent = t("versionCheck");
+      this.checkButton.disabled = Boolean(this.busy);
+      this.history.textContent = t("versionHistory");
+    }
+
+    apply(tag, notes) {
+      this.latest = newerVersion(tag, APP_VERSION) ? tag : APP_VERSION;
+      const update = this.latest !== APP_VERSION;
+      this.status = update ? "versionNew" : "versionCurrentLatest";
+      this.notes.textContent = update && typeof notes === "string" ? notes.slice(0, 1200).trim() : "";
+      this.notes.hidden = !this.notes.textContent;
+      this.history.href = "https://github.com/" + GITHUB_REPO + "/releases" + (update ? "/tag/" + this.latest : "");
+      if (this.panel.matches(":popover-open")) this.markSeen();
+      this.render();
+    }
+
+    async request(path) {
+      const result = await fetch("https://api.github.com/repos/" + GITHUB_REPO + path, {
+        signal: AbortSignal.timeout(8000), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-cache",
+      });
+      if (!result.ok) throw new Error("GitHub HTTP " + result.status);
+      return result.json();
+    }
+
+    async check(force = false) {
+      const age = Date.now() - this.checkedAt;
+      if (this.busy || (!force && age >= 0 && age < 3600000)) return;
+      this.busy = true;
+      this.status = "versionChecking";
+      this.render();
+      try {
+        const tags = await this.request("/tags?per_page=100");
+        if (!Array.isArray(tags)) throw new Error("Invalid GitHub tag list");
+        let tag = null;
+        for (const entry of tags) {
+          if (newerVersion(entry?.name, tag || "v0.0.0")) tag = entry.name;
+        }
+        if (!tag) throw new Error("No stable GitHub tags");
+        let notes = "";
+        if (newerVersion(tag, APP_VERSION)) {
+          try {
+            const release = await this.request("/releases/tags/" + tag);
+            if (release.tag_name === tag && !release.draft && !release.prerelease && typeof release.body === "string") {
+              notes = release.body;
+            }
+          } catch { /* A tag can be published before its release notes. */ }
+        }
+        this.apply(tag, notes);
+        this.checkedAt = Date.now();
+        try {
+          localStorage.setItem(this.cacheKey, JSON.stringify({ tag, notes: this.notes.textContent, time: this.checkedAt }));
+        } catch { /* Cache is optional. */ }
+      } catch {
+        this.status = "versionError";
+        this.checkedAt = Date.now();
+      } finally {
+        this.busy = false;
+        this.render();
+      }
+    }
+  }
+
   class MigrationApp {
     constructor(config) {
       this.config = config;
       this.dom = new DomRefs();
       this.i18n = new I18nManager(config, this.dom);
+      this.versionInfo = new VersionInfo(this.i18n);
       this.themeManager = new ThemeManager(config, this.dom);
       this.cacheStore = new CacheStore(config);
       this.liveCacheStore = this.cacheStore;
@@ -2242,6 +2396,7 @@
         unavailable = true;
       }
       this.i18n.init(() => this.handleLanguageChange());
+      this.versionInfo.start();
       this.themeManager.init();
       if (!new URLSearchParams(location.search).has("block")) this.cacheStore.updateAverage();
       this.initPowerOptions();
@@ -2277,6 +2432,7 @@
     }
 
     handleLanguageChange() {
+      this.versionInfo.render();
       this.config.statusLabelMap = this.i18n.statusLabelMap();
       this.config.unknownStatusLabel = this.t("unknownStatus");
       this.config.listSortLocale = this.i18n.currentLanguage();
@@ -2589,6 +2745,7 @@
         document.documentElement.classList.toggle("is-data-settings-open", open);
         this.dom.rankChartCacheOptionsSummary.setAttribute("aria-expanded", String(open));
         if (open) this.dom.kingdomBlockName.placeholder = this.defaultKingdomBlockName();
+        if (open && this.versionInfo.panel.matches(":popover-open")) this.versionInfo.panel.hidePopover();
         if (open && this.dom.headerHelpPanel.matches(":popover-open")) this.dom.headerHelpPanel.hidePopover();
       });
       this.dom.headerHelpPanel.addEventListener("beforetoggle", (event) => {

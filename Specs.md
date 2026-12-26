@@ -5,6 +5,13 @@
 - Provide a Lords Mobile migration kingdom filter tool with minimal setup.
 - Primary usage is opening `index.html` directly after download.
 
+## Version notifications
+
+- Both views share the information button beside settings. Its native popover shows the running version, release history and manual refresh. The initial version is `v1.0.0`. Embedding the version in app.js supports direct file use.
+- On startup, hourly while visible and on returning to a visible tab, read the public GitHub repository's first 100 tags without credentials or referrer. Reuse a successful result for one hour per origin. Manual refresh bypasses that cache. Compare stable `vMAJOR.MINOR.PATCH` tags numerically. Fetch release notes for the highest newer version, render up to 1,200 characters as plain text and link to GitHub. Missing notes still allow the notification. API failures offer retry and the history link.
+- The update dot pulses until the panel displays that version. Reduced-motion mode uses a static dot. Store the last result and viewed tag under `lm_github_release_v1` and `lm_release_seen_v1`. The check sends no user selections.
+- See `Agents.md` for thresholds and `node scripts/release-status.cjs` for release planning on public history.
+
 ## Runtime Modes
 
 - Direct open (`file://`): UI can load, but API access may be restricted by browser security.
