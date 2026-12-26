@@ -5,7 +5,7 @@ const path = require("path");
 const HOST = process.env.HOST || "127.0.0.1";
 const PORT = Number(process.env.PORT || 6080);
 const ROOT_DIR = __dirname;
-const { proxyMigration, jsonError } = require("./migration-proxy.cjs");
+const { proxyMigration, jsonError, githubTagFeed } = require("./migration-proxy.cjs");
 
 const CONTENT_TYPES = {
   ".css": "text/css; charset=utf-8",
@@ -20,6 +20,13 @@ const CONTENT_TYPES = {
 const server = http.createServer(async (req, res) => {
   const requestUrl = new URL(req.url, `http://${req.headers.host}`);
   const pathname = decodeURIComponent(requestUrl.pathname);
+
+  if (pathname === "/api/versions" && req.method === "GET") {
+    const result = await githubTagFeed();
+    res.writeHead(result.statusCode, result.headers);
+    res.end(result.body);
+    return;
+  }
 
   if (pathname === "/api/migration" && req.method === "POST") {
     await handleMigrationProxy(req, res);

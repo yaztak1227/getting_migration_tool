@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const { proxyMigration, jsonError } = require(
+const { proxyMigration, jsonError, githubTagFeed } = require(
   fs.existsSync(path.join(__dirname, 'migration-proxy.cjs')) ? './migration-proxy.cjs' : '../migration-proxy.cjs'
 );
 
@@ -18,6 +18,10 @@ const CONTENT_TYPES = {
 exports.handler = async (event) => {
   const method = String(event?.requestContext?.http?.method || event?.httpMethod || 'GET').toUpperCase();
   const rawPath = decodeURIComponent(event?.rawPath || event?.path || '/');
+
+  if (rawPath === '/api/versions' && method === 'GET') {
+    return githubTagFeed();
+  }
 
   if (rawPath === '/api/migration' && method === 'POST') {
     return handleMigrationProxy(event);

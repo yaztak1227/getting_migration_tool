@@ -2301,6 +2301,47 @@
       return result.json();
     }
 
+    async readHistory() {
+      let tags;
+      try {
+        tags = await this.request("/tags?per_page=100");
+      } catch (error) {
+        if (!["http:", "https:"].includes(location.protocol)) throw error;
+        const result = await fetch("/api/versions", { signal: AbortSignal.timeout(8000), credentials: "omit" });
+        if (!result.ok) throw error;
+        const feed = new DOMParser().parseFromString(await result.text(), "application/xml");
+        const entries = [...feed.querySelectorAll("entry")];
+        tags = entries.map(entry => ({
+          name: entry.querySelector("id")?.textContent.split("/").at(-1),
+          body: entry.querySelector("content")?.textContent || "",
+        }));
+        const tag = this.highestTag(tags);
+        const body = tags.find(entry => entry.name === tag).body;
+        return { tag, notes: body.replace(/<[^>]*>/g, "").trim() };
+      }
+      const tag = this.highestTag(tags);
+      let notes = "";
+      if (newerVersion(tag, APP_VERSION)) {
+        try {
+          const release = await this.request("/releases/tags/" + tag);
+          if (release.tag_name === tag && !release.draft && !release.prerelease && typeof release.body === "string") {
+            notes = release.body;
+          }
+        } catch { /* A tag can be published before its release notes. */ }
+      }
+      return { tag, notes };
+    }
+
+    highestTag(tags) {
+      if (!Array.isArray(tags)) throw new Error("Invalid GitHub tag list");
+      let tag = "v0.0.0";
+      for (const entry of tags) {
+        if (newerVersion(entry?.name, tag)) tag = entry.name;
+      }
+      if (tag === "v0.0.0") throw new Error("No stable GitHub tags");
+      return tag;
+    }
+
     async check(force = false) {
       const age = Date.now() - this.checkedAt;
       if (this.busy || (!force && age >= 0 && age < 3600000)) return;
@@ -2308,22 +2349,7 @@
       this.status = "versionChecking";
       this.render();
       try {
-        const tags = await this.request("/tags?per_page=100");
-        if (!Array.isArray(tags)) throw new Error("Invalid GitHub tag list");
-        let tag = null;
-        for (const entry of tags) {
-          if (newerVersion(entry?.name, tag || "v0.0.0")) tag = entry.name;
-        }
-        if (!tag) throw new Error("No stable GitHub tags");
-        let notes = "";
-        if (newerVersion(tag, APP_VERSION)) {
-          try {
-            const release = await this.request("/releases/tags/" + tag);
-            if (release.tag_name === tag && !release.draft && !release.prerelease && typeof release.body === "string") {
-              notes = release.body;
-            }
-          } catch { /* A tag can be published before its release notes. */ }
-        }
+        const { tag, notes } = await this.readHistory();
         this.apply(tag, notes);
         this.checkedAt = Date.now();
         try {

@@ -39,6 +39,7 @@ test('the release panel shows only newer stable tags and remembers the version r
 
 test('offline check can be retried, with the current tag and language switches', async ({page}) => {
   let offline = true;
+  await page.route('**/api/versions', r => r.abort());
   await page.route(api + '/**', r => offline ? r.abort() : r.fulfill({json:[{name:current}]}));
   await page.goto('/');
   await page.selectOption('#languageSelect','ja');
@@ -78,4 +79,17 @@ test('a tag without notes remains visible with reduced motion in both views', as
       await page.keyboard.press('Escape');
     }
   }
+});
+
+test('GitHub tag feed supplies the update when the REST limit is reached', async ({page}) => {
+  await page.route(api + '/**', route => route.fulfill({status:403}));
+  await page.route('**/api/versions', route => route.fulfill({
+    contentType: 'application/atom+xml',
+    body: '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>tag:github.com,2008:Repository/1/v8.2.1</id><content type="html">&lt;p&gt;New graph&lt;/p&gt;</content></entry></feed>',
+  }));
+  await page.goto('/');
+  await expect(page.locator('#versionButton')).toHaveClass(/has-update/);
+  await page.click('#versionButton');
+  await expect(page.locator('#versionStatus')).toContainText('v8.2.1');
+  await expect(page.locator('#versionNotes')).toHaveText('New graph');
 });

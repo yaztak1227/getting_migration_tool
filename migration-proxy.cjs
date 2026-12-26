@@ -48,4 +48,27 @@ async function proxyMigration(body, url = DEFAULT_URL, signal) {
   }
 }
 
-module.exports = { proxyMigration, jsonError };
+// GitHub's Atom history is also available when the REST API quota is exhausted.
+let tagFeed;
+let pendingFeed;
+async function githubTagFeed() {
+  if (tagFeed && Date.now() < tagFeed.expires) return tagFeed.response;
+  if (!pendingFeed) {
+    pendingFeed = fetch("https://github.com/yaztak1227/getting_migration_tool/tags.atom", {
+      signal: AbortSignal.timeout(6000), redirect: "error",
+    }).then(async (upstream) => {
+      if (!upstream.ok) throw new Error("Tag feed unavailable");
+      const response = {
+        statusCode: 200,
+        headers: { "content-type": "application/atom+xml; charset=utf-8", "cache-control": "no-store" },
+        body: await upstream.text(),
+      };
+      tagFeed = { response, expires: Date.now() + 60000 };
+      return response;
+    }).catch(() => jsonError(502, "Tag feed unavailable"))
+      .finally(() => { pendingFeed = null; });
+  }
+  return pendingFeed;
+}
+
+module.exports = { proxyMigration, jsonError, githubTagFeed };
